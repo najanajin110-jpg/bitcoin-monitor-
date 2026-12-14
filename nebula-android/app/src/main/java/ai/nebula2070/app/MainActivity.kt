@@ -52,6 +52,13 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private var pendingDialName: String? = null
     private var pendingCallNumber: String? = null
     private var pendingCallName: String? = null
+    private var wakeEnabled by mutableStateOf(false)
+    private val wakeMicPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) startWakeService() else heard = "برای حالت آماده‌باش صوتی، مجوز میکروفون لازم است."
+    }
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ ->
+        requestWakeMicrophone()
+    }
     private val callPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         val number = pendingCallNumber
         val name = pendingCallName
@@ -89,7 +96,9 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                 onAiChat = { history, callback -> askAi(history, callback) },
                 onSave = { notes, reminders ->
                     prefs.edit().putString("notes", notes).putString("reminders", reminders).apply()
-                }
+                },
+                wakeEnabled = wakeEnabled,
+                onWakeToggle = { enabled -> if (enabled) requestWakePermissions() else stopWakeService() }
             )
         }
     }
@@ -194,6 +203,37 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun requestWakePermissions() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else requestWakeMicrophone()
+    }
+
+    private fun requestWakeMicrophone() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            startWakeService()
+        } else wakeMicPermission.launch(Manifest.permission.RECORD_AUDIO)
+    }
+
+    private fun startWakeService() {
+        try {
+            val intent = Intent(this, NebulaWakeService::class.java)
+            androidx.core.content.ContextCompat.startForegroundService(this, intent)
+            wakeEnabled = true
+            heard = "حالت آماده‌باش صوتی فعال شد. عبارت سلام نبولا را بگو."
+        } catch (_: Exception) {
+            wakeEnabled = false
+            heard = "فعال‌سازی حالت آماده‌باش ممکن نشد."
+        }
+    }
+
+    private fun stopWakeService() {
+        stopService(Intent(this, NebulaWakeService::class.java))
+        wakeEnabled = false
+        heard = "حالت آماده‌باش صوتی خاموش شد."
+    }
+
     private fun requestMic() {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             startListening()
@@ -290,7 +330,9 @@ private fun NebulaApp(
     onSpeak: (String) -> Unit,
     onExternal: (String) -> String,
     onAiChat: (List<Pair<String, String>>, (String) -> Unit) -> Unit,
-    onSave: (String, String) -> Unit
+    onSave: (String, String) -> Unit,
+    wakeEnabled: Boolean,
+    onWakeToggle: (Boolean) -> Unit
 ) {
     var page by remember { mutableStateOf("خانه") }
     var notes by remember { mutableStateOf(if (initialNotes.isBlank()) emptyList() else initialNotes.split("\n").filter { it.isNotBlank() }) }
@@ -410,7 +452,8 @@ private fun NebulaApp(
                     "یادداشت" -> Notes(notes, { showAddNote = true }, { item -> notes = notes - item; persist() })
                     else -> SettingsPage(
                         voiceEnabled, { voiceEnabled = it }, notificationsEnabled, { notificationsEnabled = it },
-                        compactMode, { compactMode = it }, { onSpeak("آزمایش صدای نبولا. اگر صدا را می‌شنوی، خروجی صوتی فعال است.") }
+                        compactMode, { compactMode = it }, { onSpeak("آزمایش صدای نبولا. اگر صدا را می‌شنوی، خروجی صوتی فعال است.") },
+                        wakeEnabled, onWakeToggle
                     )
                 }
             }
@@ -553,7 +596,7 @@ private fun Notes(items: List<String>, add: () -> Unit, remove: (String) -> Unit
 }
 
 @Composable
-private fun SettingsPage(voice: Boolean, onVoice: (Boolean) -> Unit, notifications: Boolean, onNotifications: (Boolean) -> Unit, compact: Boolean, onCompact: (Boolean) -> Unit, testVoice: () -> Unit) {
+private fun SettingsPage(voice: Boolean, onVoice: (Boolean) -> Unit, notifications: Boolean, onNotifications: (Boolean) -> Unit, compact: Boolean, onCompact: (Boolean) -> Unit, testVoice: () -> Unit, wakeEnabled: Boolean, onWakeToggle: (Boolean) -> Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(20.dp)) {
         item {
             Text("تنظیمات سیستم", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
@@ -563,7 +606,12 @@ private fun SettingsPage(voice: Boolean, onVoice: (Boolean) -> Unit, notificatio
             SettingSwitch("نمایش فشرده", compact, onCompact)
             Spacer(Modifier.height(10.dp))
             Button(onClick = testVoice, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.VolumeUp, null); Text("آزمایش صدای فارسی") }
-            Text("مجوز میکروفون هنگام اولین استفاده درخواست می‌شود. فعال‌سازی دستیار همیشه‌شنوا به مجوزها و محدودیت‌های اندروید وابسته است.", color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp))
+            Spacer(Modifier.height(10.dp))
+            Button(onClick = { onWakeToggle(!wakeEnabled) }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.Mic, null)
+                Text(if (wakeEnabled) "خاموش کردن شنود «سلام نبولا»" else "فعال‌سازی شنود «سلام نبولا»")
+            }
+            Text("در حالت آماده‌باش، میکروفون با اعلان دائمی فعال می‌ماند. تشخیص گفتار از سرویس گفتار اندروید استفاده می‌کند و ممکن است پردازش صدا به سرویس تشخیص دستگاه ارسال شود. برای توقف، همین دکمه را خاموش کن.", color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp))
             Text("درباره NEBULA", color = cyan, fontSize = 18.sp, modifier = Modifier.padding(top = 22.dp))
             Text("NEBULA AI SYSTEM • 2070 • نسخه آزمایشی", color = Color.LightGray)
         }
