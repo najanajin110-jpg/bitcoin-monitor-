@@ -15,6 +15,10 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import androidx.core.app.NotificationCompat
 import java.util.Locale
+import java.net.HttpURLConnection
+import java.net.URL
+import org.json.JSONArray
+import org.json.JSONObject
 
 class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
     private var recognizer: SpeechRecognizer? = null
@@ -22,6 +26,7 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
     private var ttsReady = false
     private var waitingForCommand = false
     private var restarting = false
+    private var pendingSpeech: String? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -66,6 +71,7 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
             val result = tts?.setLanguage(Locale.forLanguageTag("fa-IR"))
             ttsReady = result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
             tts?.setSpeechRate(0.92f)
+            pendingSpeech?.let { speak(it); pendingSpeech = null }
         }
     }
 
@@ -115,18 +121,83 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
         }
         if (waitingForCommand) {
             waitingForCommand = false
-            val answer = when {
-                phrase.contains("ساعت") -> "برای دیدن ساعت، برنامه ساعت گوشی را باز کن."
-                phrase.contains("توقف") || phrase.contains("خاموش") -> "برای خاموش کردن حالت آماده‌باش، اعلان نبولا را متوقف کن."
-                phrase.contains("سلام") -> "سلام. من آماده‌ام."
-                else -> "فرمانت را شنیدم: $raw. برای اجرای این فرمان، برنامه نبولا را باز کن."
-            }
-            speak(answer)
+            if (executeLocalCommand(phrase)) return
+            askAiInBackground(raw)
         }
+    }
+
+    private fun executeLocalCommand(phrase: String): Boolean {
+        val target = when {
+            phrase.contains("ساعت") -> "clock"
+            phrase.contains("تنظیمات") -> "settings"
+            phrase.contains("وای فای") || phrase.contains("وای‌فای") -> "wifi"
+            phrase.contains("دوربین") -> "camera"
+            phrase.contains("واتساپ") -> "com.whatsapp"
+            phrase.contains("تلگرام") -> "org.telegram.messenger"
+            phrase.contains("کروم") || phrase.contains("مرورگر") -> "com.android.chrome"
+            phrase.contains("یوتیوب") -> "com.google.android.youtube"
+            phrase.contains("گالری") || phrase.contains("عکس‌ها") -> "com.sec.android.gallery3d"
+            phrase.contains("توقف شنود") || phrase.contains("خاموش شو") -> "stop"
+            else -> return false
+        }
+        if (target == "stop") {
+            speak("برای توقف کامل شنود، دکمه توقف را در اعلان نبولا بزن.")
+            return true
+        }
+        try {
+            val intent = when (target) {
+                "clock" -> Intent("android.intent.action.SHOW_ALARMS")
+                "settings" -> Intent(android.provider.Settings.ACTION_SETTINGS)
+                "wifi" -> Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)
+                "camera" -> Intent("android.media.action.IMAGE_CAPTURE")
+                else -> packageManager.getLaunchIntentForPackage(target)
+                    ?: run {
+                        speak("این برنامه روی گوشی نصب نیست.")
+                        return true
+                    }
+            }
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(intent)
+            speak("برنامه درخواستی را باز کردم.")
+        } catch (_: Exception) {
+            speak("نتوانستم برنامه درخواستی را باز کنم.")
+        }
+        return true
+    }
+
+    private fun askAiInBackground(userText: String) {
+        Thread {
+            var reply = "فرمانت را شنیدم، اما در حال حاضر نتوانستم پاسخ هوشمند دریافت کنم."
+            var connection: HttpURLConnection? = null
+            try {
+                connection = (URL("https://nebula-ai-api.shieldguard-app.workers.dev/chat").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 15000
+                    readTimeout = 30000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                }
+                val messages = JSONArray()
+                    .put(JSONObject().put("role", "system").put("content", "تو نبولا، دستیار فارسی‌زبان هستی. فقط فارسی روان پاسخ بده. کوتاه، طبیعی و مکالمه‌ای صحبت کن. اگر فرمانی نیازمند دسترسی یا تأیید گوشی است، صادقانه توضیح بده و ادعا نکن انجام شده است."))
+                    .put(JSONObject().put("role", "user").put("content", userText))
+                connection.outputStream.use {
+                    it.write(JSONObject().put("messages", messages).toString().toByteArray(Charsets.UTF_8))
+                }
+                val code = connection.responseCode
+                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                val body = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                if (code in 200..299) reply = JSONObject(body).optString("reply", reply)
+            } catch (_: Exception) {
+            } finally {
+                connection?.disconnect()
+            }
+            android.os.Handler(mainLooper).post { speak(reply) }
+        }.start()
     }
 
     private fun speak(message: String) {
         if (ttsReady) tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "nebula_wake_reply")
+        else pendingSpeech = message
     }
 
     private fun restartSoon() {
