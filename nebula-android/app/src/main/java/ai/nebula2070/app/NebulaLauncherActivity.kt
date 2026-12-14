@@ -117,11 +117,12 @@ private fun HomeScreen(
     onOpenTools: () -> Unit,
     onLaunch: (String) -> Unit
 ) {
+    val context = LocalContext.current
     val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(now))
     val date = SimpleDateFormat("EEEE، d MMMM", Locale("fa", "IR")).format(Date(now))
-    val prefs = remember { context.getSharedPreferences("nebula_home", android.content.Context.MODE_PRIVATE) }
+    val prefs = remember(context) { context.getSharedPreferences("nebula_home", android.content.Context.MODE_PRIVATE) }
     var quickNote by remember { mutableStateOf(prefs.getString("quick_note", "") ?: "") }
-    val battery = remember(context) {
+    val battery = remember(context, now / 30_000L) {
         val status = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val level = status?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
         val scale = status?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
@@ -149,7 +150,7 @@ private fun HomeScreen(
                     Spacer(Modifier.width(8.dp))
                     Column {
                         Text("آب‌وهوا", color = white, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text("وضعیت آب‌وهوا: تنظیم نشده", color = muted, fontSize = 10.sp)
+                        Text("برای نمایش زنده، اتصال هواشناسی لازم است", color = muted, fontSize = 9.sp)
                     }
                 }
             }
@@ -167,8 +168,8 @@ private fun HomeScreen(
 
         AssistantOrb(onOpenAssistant)
 
-        var taskMeeting by remember { mutableStateOf(false) }
-        var taskCall by remember { mutableStateOf(false) }
+        var taskMeeting by remember { mutableStateOf(prefs.getBoolean("task_meeting", false)) }
+        var taskCall by remember { mutableStateOf(prefs.getBoolean("task_call", false)) }
         GlassPanel(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -176,11 +177,11 @@ private fun HomeScreen(
                     Text("برنامه روزانه", color = cyan, fontSize = 10.sp)
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = taskMeeting, onCheckedChange = { taskMeeting = it }, colors = CheckboxDefaults.colors(checkedColor = cyan, uncheckedColor = muted))
+                    Checkbox(checked = taskMeeting, onCheckedChange = { taskMeeting = it; prefs.edit().putBoolean("task_meeting", it).apply() }, colors = CheckboxDefaults.colors(checkedColor = cyan, uncheckedColor = muted))
                     Text("جلسه کاری ساعت ۹", color = white, fontSize = 12.sp)
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = taskCall, onCheckedChange = { taskCall = it }, colors = CheckboxDefaults.colors(checkedColor = cyan, uncheckedColor = muted))
+                    Checkbox(checked = taskCall, onCheckedChange = { taskCall = it; prefs.edit().putBoolean("task_call", it).apply() }, colors = CheckboxDefaults.colors(checkedColor = cyan, uncheckedColor = muted))
                     Text("تماس با دوستان", color = white, fontSize = 12.sp)
                 }
             }
@@ -278,6 +279,18 @@ private fun AssistantOrb(onClick: () -> Unit) {
                     drawCircle(cyan.copy(alpha = .85f), size.minDimension * .34f, c, style = Stroke(3f))
                     drawCircle(purple.copy(alpha = .9f), size.minDimension * .43f, c, style = Stroke(2f))
                     drawCircle(Color.White.copy(alpha = .8f), size.minDimension * .25f, c, style = Stroke(1.5f))
+                    // Original holographic assistant face, rendered natively for crisp scaling.
+                    val headW = size.minDimension * .34f
+                    val headH = size.minDimension * .40f
+                    drawRoundRect(
+                        brush = Brush.verticalGradient(listOf(Color(0xFFBCEFFF), Color(0xFF477DCE))),
+                        topLeft = Offset(c.x - headW / 2, c.y - headH / 2),
+                        size = androidx.compose.ui.geometry.Size(headW, headH),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(headW * .34f, headW * .34f)
+                    )
+                    drawCircle(Color(0xFF09244E), headW * .055f, Offset(c.x - headW * .19f, c.y - headH * .05f))
+                    drawCircle(Color(0xFF09244E), headW * .055f, Offset(c.x + headW * .19f, c.y - headH * .05f))
+                    drawLine(Color(0xFF09244E), Offset(c.x - headW * .12f, c.y + headH * .18f), Offset(c.x + headW * .12f, c.y + headH * .18f), strokeWidth = 2.5f)
                     repeat(28) { i ->
                         val angle = i * (Math.PI * 2 / 28)
                         val x = c.x + kotlin.math.cos(angle).toFloat() * size.minDimension * .38f
