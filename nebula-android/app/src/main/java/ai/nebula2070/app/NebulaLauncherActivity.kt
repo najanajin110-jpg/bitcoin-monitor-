@@ -52,7 +52,7 @@ class NebulaLauncherActivity : ComponentActivity() {
     }
 }
 
-private data class LauncherApp(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val action: String)
+private data class LauncherApp(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val action: String = "", val packageName: String? = null)
 
 @Composable
 private fun NebulaLauncher() {
@@ -60,6 +60,7 @@ private fun NebulaLauncher() {
     var selectedTab by remember { mutableStateOf("خانه") }
     var searchText by remember { mutableStateOf("") }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val installedApps = remember(context) { loadLaunchableApps(context) }
     LaunchedEffect(Unit) {
         while (true) {
             now = System.currentTimeMillis()
@@ -171,14 +172,21 @@ private fun NebulaLauncher() {
                 Text("همه", color = nebulaCyan, modifier = Modifier.clickable { selectedTab = "برنامه‌ها" })
             }
 
+            val visibleApps = if (selectedTab == "برنامه‌ها") {
+                installedApps.filter { searchText.isBlank() || it.title.contains(searchText, ignoreCase = true) }
+            } else apps
+
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(apps) { app ->
-                    AppTile(app) { launchAction(context, app.action) }
+                items(visibleApps) { app ->
+                    AppTile(app) {
+                        if (app.packageName != null) openInstalledApp(context, app.packageName)
+                        else launchAction(context, app.action)
+                    }
                 }
             }
 
@@ -248,6 +256,33 @@ private fun StarField(modifier: Modifier = Modifier) {
         drawCircle(Brush.radialGradient(listOf(Color(0x554C72FF), Color.Transparent), center = Offset(size.width * 0.82f, size.height * 0.27f), radius = size.width * 0.28f), size.width * 0.28f, Offset(size.width * 0.82f, size.height * 0.27f))
         drawCircle(Color(0x886B8DFF), size.width * 0.16f, Offset(size.width * 0.82f, size.height * 0.27f), style = Stroke(width = 1.5f))
         drawCircle(Color(0x557F5DFF), size.width * 0.19f, Offset(size.width * 0.82f, size.height * 0.27f), style = Stroke(width = 2f))
+    }
+}
+
+@Suppress("DEPRECATION")
+private fun loadLaunchableApps(context: android.content.Context): List<LauncherApp> {
+    val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+    return context.packageManager.queryIntentActivities(launcherIntent, 0)
+        .mapNotNull { info ->
+            val packageName = info.activityInfo?.packageName ?: return@mapNotNull null
+            val label = info.loadLabel(context.packageManager)?.toString()?.takeIf { it.isNotBlank() } ?: packageName
+            LauncherApp(label, Icons.Filled.Apps, packageName = packageName)
+        }
+        .distinctBy { it.packageName }
+        .sortedBy { it.title.lowercase(Locale.getDefault()) }
+}
+
+private fun openInstalledApp(context: android.content.Context, packageName: String) {
+    try {
+        val launchIntent = context.packageManager.getLaunchIntentForPackage(packageName)
+        if (launchIntent != null) {
+            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(launchIntent)
+        } else {
+            android.widget.Toast.makeText(context, "برای این برنامه صفحهٔ اجرا پیدا نشد.", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    } catch (_: Exception) {
+        android.widget.Toast.makeText(context, "بازکردن برنامه ممکن نشد.", android.widget.Toast.LENGTH_SHORT).show()
     }
 }
 
