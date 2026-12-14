@@ -41,7 +41,17 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentTitle("NEBULA در حالت آماده‌باش")
-            .setContentText("برای توقف، اعلان را باز کنید و از تنظیمات برنامه شنود را خاموش کنید.")
+            .setContentText("شنود صوتی فعال است؛ برای توقف از دکمه توقف اعلان استفاده کن.")
+            .addAction(
+                android.R.drawable.ic_media_pause,
+                "توقف شنود",
+                PendingIntent.getService(
+                    this,
+                    2071,
+                    Intent(this, NebulaWakeService::class.java).setAction(ACTION_STOP),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
             .setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setContentIntent(pending)
