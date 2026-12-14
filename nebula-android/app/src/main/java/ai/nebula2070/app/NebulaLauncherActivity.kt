@@ -147,200 +147,205 @@ private fun HomeScreen(
         val scale = status?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
         if (level >= 0 && scale > 0) (level * 100 / scale) else -1
     }
+    val tasks = remember {
+        mutableStateListOf<String>().apply {
+            val saved = prefs.getStringSet("home_tasks", null)
+            if (saved == null) { add("بررسی برنامه روزانه"); add("مرور یادداشت‌ها") } else addAll(saved)
+        }
+    }
+    val completed = remember {
+        mutableStateListOf<String>().apply { addAll(prefs.getStringSet("completed_home_tasks", emptySet()) ?: emptySet()) }
+    }
+    var newTask by remember { mutableStateOf("") }
+
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(13.dp)
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        // Futuristic command header
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column {
-                Text(time, color = white, fontSize = 34.sp, fontWeight = FontWeight.Light)
-                Text(date, color = muted, fontSize = 12.sp)
+                Text(time, color = white, fontSize = 32.sp, fontWeight = FontWeight.Light, letterSpacing = 1.sp)
+                Text(date, color = muted, fontSize = 10.sp)
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text("NEBULA AI", color = cyan, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
-                Text("منشی هوشمند ۲۰۷۰", color = muted, fontSize = 11.sp)
+                Text("NEBULA", color = cyan, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp)
+                Text("PERSONAL INTERFACE • 2070", color = muted, fontSize = 8.sp, letterSpacing = 1.sp)
             }
         }
-
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
-                value = homeSearch,
-                onValueChange = { homeSearch = it },
-                modifier = Modifier.weight(1f),
+                value = homeSearch, onValueChange = { homeSearch = it },
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 singleLine = true,
-                placeholder = { Text("جستجو در وب یا پرسیدن سؤال...", color = muted, fontSize = 12.sp) },
+                placeholder = { Text("جستجو یا فرمان...", color = muted, fontSize = 11.sp) },
                 leadingIcon = { Icon(Icons.Filled.Search, null, tint = cyan) },
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = white, unfocusedTextColor = white,
-                    focusedBorderColor = cyan, unfocusedBorderColor = Color(0xFF405B91),
-                    cursorColor = cyan
+                    focusedBorderColor = cyan, unfocusedBorderColor = Color(0xFF405B91), cursorColor = cyan
                 )
             )
             IconButton(onClick = { if (homeSearch.isNotBlank()) onSearch(homeSearch.trim()) }) {
-                Icon(Icons.Filled.ArrowForward, "جستجو", tint = cyan, modifier = Modifier.size(27.dp))
+                Icon(Icons.Filled.ArrowForward, "جستجو", tint = cyan)
             }
         }
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GlassPanel(Modifier.weight(1f).clickable { onOpenWeather() }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.WbSunny, null, tint = Color(0xFFFFC95C), modifier = Modifier.size(27.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Column {
-                        Text("آب‌وهوا", color = white, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text("برای مشاهده پیش‌بینی زنده لمس کن", color = muted, fontSize = 9.sp)
+        // Three-part hero: left status rail, central hologram, right live controls.
+        Row(Modifier.fillMaxWidth().height(190.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(0.27f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                MiniStatusPanel("باتری", if (battery >= 0) "$battery٪" else "--", Icons.Filled.BatteryChargingFull, cyan)
+                MiniStatusPanel("هواشناسی", "زنده", Icons.Filled.WbSunny, Color(0xFFFFC95C), onOpenWeather)
+                MiniStatusPanel("شبکه", "متصل", Icons.Filled.Wifi, Color(0xFF55F2B2))
+            }
+            Box(Modifier.weight(0.46f).fillMaxHeight().clip(RoundedCornerShape(28.dp)).background(
+                Brush.radialGradient(listOf(Color(0x663B9EFF), Color(0x331D2D78), Color(0x22100635), Color.Transparent))
+            ), contentAlignment = Alignment.Center) {
+                AssistantCore(onOpenAssistant)
+            }
+            Column(Modifier.weight(0.27f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                MiniStatusPanel("ترجمه", "AI", Icons.Filled.Translate, cyan, onOpenTranslate)
+                MiniStatusPanel("ابزارها", "۱۲ ابزار", Icons.Filled.AutoAwesome, purple, onOpenTools)
+                MiniStatusPanel("برنامه‌ها", "بازکردن", Icons.Filled.Apps, cyan, onOpenApps)
+            }
+        }
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("داشبورد روزانه", color = cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text("SYSTEM ONLINE  •  2070", color = Color(0xFF55F2B2), fontSize = 8.sp)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GlassPanel(Modifier.weight(1f)) {
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.TaskAlt, null, tint = cyan, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text("کارهای امروز", color = white, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Text("${completed.size.coerceAtMost(tasks.size)} / ${tasks.size} انجام‌شده", color = muted, fontSize = 9.sp)
+                    tasks.take(3).forEach { task ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(
+                                checked = completed.contains(task),
+                                onCheckedChange = { checked ->
+                                    if (checked && !completed.contains(task)) completed.add(task)
+                                    if (!checked) completed.remove(task)
+                                    prefs.edit().putStringSet("completed_home_tasks", completed.toSet()).apply()
+                                },
+                                modifier = Modifier.size(28.dp),
+                                colors = CheckboxDefaults.colors(checkedColor = cyan, uncheckedColor = muted)
+                            )
+                            Text(task, color = if (completed.contains(task)) muted else white, fontSize = 9.sp, maxLines = 1, modifier = Modifier.weight(1f))
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = newTask, onValueChange = { newTask = it },
+                            modifier = Modifier.weight(1f).heightIn(min = 42.dp), singleLine = true,
+                            placeholder = { Text("کار تازه", fontSize = 9.sp, color = muted) },
+                            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = white, unfocusedTextColor = white, focusedBorderColor = cyan, unfocusedBorderColor = Color(0xFF405B91))
+                        )
+                        IconButton(onClick = {
+                            val item = newTask.trim()
+                            if (item.isNotEmpty() && !tasks.contains(item)) {
+                                tasks.add(item); prefs.edit().putStringSet("home_tasks", tasks.toSet()).apply(); newTask = ""
+                            }
+                        }) { Icon(Icons.Filled.AddCircle, "افزودن", tint = cyan) }
                     }
                 }
             }
             GlassPanel(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.BatteryChargingFull, null, tint = cyan, modifier = Modifier.size(27.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Column {
-                        Text("وضعیت دستگاه", color = white, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text(if (battery >= 0) "باتری: $battery٪" else "اطلاعات باتری در دسترس نیست", color = muted, fontSize = 10.sp)
+                Column {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.EditNote, null, tint = purple, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text("یادداشت سریع", color = white, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
-                }
-            }
-        }
-
-        AssistantOrb(onOpenAssistant)
-
-        val tasks = remember {
-            mutableStateListOf<String>().apply {
-                val saved = prefs.getStringSet("home_tasks", null)
-                if (saved == null) {
-                    add("جلسه کاری ساعت ۹")
-                    add("تماس با دوستان")
-                } else addAll(saved)
-            }
-        }
-        val completedTasks = remember {
-            mutableStateListOf<String>().apply { addAll(prefs.getStringSet("completed_home_tasks", emptySet()) ?: emptySet()) }
-        }
-        var newTask by remember { mutableStateOf("") }
-        GlassPanel(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("کارهای امروز", color = white, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text("${completedTasks.size.coerceAtMost(tasks.size)} از ${tasks.size} انجام‌شده", color = cyan, fontSize = 10.sp)
-                }
-                tasks.toList().forEach { task ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(
-                            checked = completedTasks.contains(task),
-                            onCheckedChange = { checked ->
-                                if (checked && !completedTasks.contains(task)) completedTasks.add(task)
-                                if (!checked) completedTasks.remove(task)
-                                prefs.edit().putStringSet("completed_home_tasks", completedTasks.toSet()).apply()
-                            },
-                            colors = CheckboxDefaults.colors(checkedColor = cyan, uncheckedColor = muted)
-                        )
-                        Text(task, color = if (completedTasks.contains(task)) muted else white, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        IconButton(onClick = {
-                            tasks.remove(task)
-                            completedTasks.remove(task)
-                            prefs.edit().putStringSet("home_tasks", tasks.toSet()).putStringSet("completed_home_tasks", completedTasks.toSet()).apply()
-                        }) { Icon(Icons.Filled.Close, "حذف کار", tint = muted, modifier = Modifier.size(18.dp)) }
-                    }
-                }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
-                        value = newTask, onValueChange = { newTask = it },
-                        modifier = Modifier.weight(1f), singleLine = true,
-                        placeholder = { Text("افزودن کار جدید...", color = muted, fontSize = 12.sp) },
+                        value = quickNote,
+                        onValueChange = { quickNote = it; prefs.edit().putString("quick_note", it).apply() },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("یادداشتت را اینجا بنویس...", color = muted, fontSize = 10.sp) },
+                        minLines = 3, maxLines = 4,
                         colors = OutlinedTextFieldDefaults.colors(focusedTextColor = white, unfocusedTextColor = white, focusedBorderColor = cyan, unfocusedBorderColor = Color(0xFF405B91), cursorColor = cyan)
                     )
-                    IconButton(onClick = {
-                        val item = newTask.trim()
-                        if (item.isNotEmpty() && !tasks.contains(item)) {
-                            tasks.add(item)
-                            prefs.edit().putStringSet("home_tasks", tasks.toSet()).apply()
-                            newTask = ""
-                        }
-                    }) { Icon(Icons.Filled.AddCircle, "افزودن کار", tint = cyan, modifier = Modifier.size(28.dp)) }
-                }
-            }
-        }
-
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GlassPanel(Modifier.weight(1f).clickable { onOpenTranslate() }) {
-                Column {
-                    Icon(Icons.Filled.Translate, null, tint = cyan, modifier = Modifier.size(25.dp))
-                    Text("ترجمه زنده", color = white, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text("Hello, Welcome!", color = muted, fontSize = 11.sp)
-                    Text("سلام، خوش آمدید", color = white, fontSize = 11.sp)
-                }
-            }
-            GlassPanel(Modifier.weight(1f)) {
-                Column {
-                    Icon(Icons.Filled.BatteryChargingFull, null, tint = Color(0xFF55F2B2), modifier = Modifier.size(25.dp))
-                    Text("وضعیت سیستم", color = white, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text("Galaxy A22 5G", color = muted, fontSize = 10.sp)
-                    Text(if (battery >= 0) "شارژ فعلی: $battery٪" else "وضعیت باتری نامشخص", color = muted, fontSize = 10.sp)
+                    Text("ذخیره خودکار", color = muted, fontSize = 8.sp)
                 }
             }
         }
 
         GlassPanel(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.EditNote, null, tint = cyan, modifier = Modifier.size(24.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("یادداشت سریع", color = white, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Column {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("لانچر و دسترسی سریع", color = white, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("ALL APPS  →", color = cyan, fontSize = 9.sp, modifier = Modifier.clickable { onOpenApps() })
                 }
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = quickNote,
-                    onValueChange = {
-                        quickNote = it
-                        prefs.edit().putString("quick_note", it).apply()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("اینجا یادداشتت را بنویس...", color = muted) },
-                    minLines = 2,
-                    maxLines = 4,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = white, unfocusedTextColor = white,
-                        focusedBorderColor = cyan, unfocusedBorderColor = Color(0xFF405B91),
-                        cursorColor = cyan
-                    )
-                )
-                Text("ذخیره خودکار روی همین دستگاه", color = muted, fontSize = 10.sp)
-            }
-        }
-
-        GlassPanel(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth()) {
-                Text("دسترسی سریع", color = white, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(11.dp))
+                Spacer(Modifier.height(7.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
                     shortcuts.take(4).forEach { app -> ShortcutIcon(app) { onLaunch(app.action) } }
                 }
-                Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
-                    shortcuts.drop(4).forEach { app -> ShortcutIcon(app) { onLaunch(app.action) } }
+                    shortcuts.drop(4).take(4).forEach { app -> ShortcutIcon(app) { onLaunch(app.action) } }
                 }
             }
         }
-
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GlassPanel(Modifier.weight(1f).clickable { onOpenTools() }) {
-                Column {
-                    Icon(Icons.Filled.AutoAwesome, null, tint = purple, modifier = Modifier.size(25.dp))
-                    Text("ابزارهای هوشمند", color = white, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text("ترجمه، جستجو و ابزارها", color = muted, fontSize = 10.sp)
-                }
-            }
-            GlassPanel(Modifier.weight(1f).clickable { onOpenApps() }) {
-                Column {
-                    Icon(Icons.Filled.Apps, null, tint = cyan, modifier = Modifier.size(25.dp))
-                    Text("همه برنامه‌ها", color = white, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    Text("فهرست برنامه‌های گوشی", color = muted, fontSize = 10.sp)
-                }
-            }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            DashboardAction("مترجم هوشمند", Icons.Filled.Translate, cyan, Modifier.weight(1f), onOpenTranslate)
+            DashboardAction("مرکز ابزارها", Icons.Filled.Tune, purple, Modifier.weight(1f), onOpenTools)
         }
         Spacer(Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun MiniStatusPanel(label: String, value: String, icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, onClick: (() -> Unit)? = null) {
+    Column(
+        Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(15.dp))
+            .background(Brush.linearGradient(listOf(Color(0xCC17366B), Color(0xCC101A3E))))
+            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
+            .padding(horizontal = 6.dp, vertical = 7.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+    ) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(19.dp))
+        Text(value, color = white, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(label, color = muted, fontSize = 8.sp, maxLines = 1)
+    }
+}
+
+@Composable
+private fun AssistantCore(onClick: () -> Unit) {
+    Column(Modifier.fillMaxSize().clickable { onClick() }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Box(Modifier.size(128.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val c = Offset(size.width / 2, size.height / 2)
+                drawCircle(Brush.radialGradient(listOf(Color(0xCC23A9FF), Color(0x667C42FF), Color.Transparent)), size.minDimension * .49f, c)
+                drawCircle(cyan.copy(alpha = .9f), size.minDimension * .34f, c, style = Stroke(3f))
+                drawCircle(purple.copy(alpha = .85f), size.minDimension * .44f, c, style = Stroke(2f))
+                drawCircle(Color.White.copy(alpha = .7f), size.minDimension * .25f, c, style = Stroke(1.5f))
+                val w = size.minDimension * .34f
+                val h = size.minDimension * .40f
+                drawRoundRect(Brush.verticalGradient(listOf(Color(0xFFE1FAFF), Color(0xFF477DCE))), Offset(c.x-w/2,c.y-h/2), androidx.compose.ui.geometry.Size(w,h), androidx.compose.ui.geometry.CornerRadius(w*.34f,w*.34f))
+                drawCircle(Color(0xFF09244E), w*.055f, Offset(c.x-w*.19f,c.y-h*.05f))
+                drawCircle(Color(0xFF09244E), w*.055f, Offset(c.x+w*.19f,c.y-h*.05f))
+                drawLine(Color(0xFF09244E), Offset(c.x-w*.12f,c.y+h*.18f), Offset(c.x+w*.12f,c.y+h*.18f), 2.5f)
+                repeat(32) { i ->
+                    val a = i * (Math.PI * 2 / 32)
+                    drawCircle(cyan.copy(alpha=.75f), 1.8f, Offset(c.x+kotlin.math.cos(a).toFloat()*size.minDimension*.39f,c.y+kotlin.math.sin(a).toFloat()*size.minDimension*.39f))
+                }
+            }
+        }
+        Text("NEBULA CORE", color = cyan, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        Text("لمس برای گفتگو", color = white, fontSize = 9.sp)
+    }
+}
+
+@Composable
+private fun DashboardAction(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    GlassPanel(modifier.clickable { onClick() }) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Icon(icon, null, tint = tint, modifier = Modifier.size(19.dp))
+            Spacer(Modifier.width(7.dp))
+            Text(label, color = white, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
     }
 }
 
