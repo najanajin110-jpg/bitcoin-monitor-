@@ -299,7 +299,7 @@ private fun HomeScreen(
 @Composable
 private fun MiniStatusPanel(label: String, value: String, icon: androidx.compose.ui.graphics.vector.ImageVector, tint: Color, onClick: (() -> Unit)? = null) {
     Column(
-        Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(15.dp))
+        Modifier.fillMaxWidth().height(53.dp).clip(RoundedCornerShape(15.dp))
             .background(Brush.linearGradient(listOf(Color(0xCC17366B), Color(0xCC101A3E))))
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
             .padding(horizontal = 6.dp, vertical = 7.dp),
