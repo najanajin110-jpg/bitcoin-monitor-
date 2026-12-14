@@ -32,6 +32,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import java.util.Locale
+import java.net.HttpURLConnection
+import java.net.URL
+import org.json.JSONObject
 
 private val bg = Color(0xFF080D22)
 private val panel = Color(0xFF151E3E)
@@ -57,6 +60,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                 onListen = { requestMic() },
                 onSpeak = { say(it) },
                 onExternal = { action -> openExternal(action) },
+                onAiChat = { history, callback -> askAi(history, callback) },
                 onSave = { notes, reminders ->
                     prefs.edit().putString("notes", notes).putString("reminders", reminders).apply()
                 }
@@ -102,6 +106,38 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+
+    private fun askAi(history: List<Pair<String, String>>, callback: (String) -> Unit) {
+        Thread {
+            var answer = "ارتباط با دستیار هوشمند برقرار نشد. اینترنت را بررسی کن و دوباره تلاش کن."
+            var connection: HttpURLConnection? = null
+            try {
+                connection = URL("https://nebula-ai-api.shieldguard-app.workers.dev/chat").openConnection() as HttpURLConnection
+                connection.requestMethod = "POST"
+                connection.connectTimeout = 20000
+                connection.readTimeout = 45000
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                val messages = JSONArray()
+                history.takeLast(12).forEach { (role, content) ->
+                    messages.put(JSONObject().put("role", role).put("content", content))
+                }
+                val payload = JSONObject().put("messages", messages).toString()
+                connection.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+                val code = connection.responseCode
+                val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+                val response = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val json = JSONObject(response)
+                answer = if (code in 200..299) json.optString("reply", answer)
+                         else "سرویس هوش مصنوعی خطا داد: " + json.optString("detail", "خطای ارتباط")
+            } catch (_: Exception) {
+            } finally {
+                connection?.disconnect()
+            }
+            runOnUiThread { callback(answer) }
+        }.start()
+    }
+
     private fun openExternal(action: String): String {
         return try {
             val intent = when (action) {
@@ -130,6 +166,7 @@ private fun NebulaApp(
     onListen: () -> Unit,
     onSpeak: (String) -> Unit,
     onExternal: (String) -> String,
+    onAiChat: (List<Pair<String, String>>, (String) -> Unit) -> Unit,
     onSave: (String, String) -> Unit
 ) {
     var page by remember { mutableStateOf("خانه") }
@@ -175,9 +212,25 @@ private fun NebulaApp(
             s.contains("تقویم گوشی") -> onExternal("calendar")
             s.contains("تنظیمات گوشی") -> onExternal("settings")
             s.contains("باز کن") && s.contains("ساعت") -> onExternal("clock")
-            else -> "این جمله را دریافت کردم، اما هنوز پاسخ‌گوی هوش مصنوعی آنلاین به نبولا متصل نشده است. فعلاً می‌توانم بخش‌های برنامه و فرمان‌های مشخص را اجرا کنم."
+            else -> ""
         }
         if (answer == "برای دیدن ساعت دقیق دستگاه، برنامه ساعت را باز می‌کنم.") answer = onExternal("clock")
+        if (answer.isBlank()) {
+            val history = (messages + "شما: " + q).takeLast(12).mapNotNull { line ->
+                when {
+                    line.startsWith("شما: ") -> "user" to line.removePrefix("شما: ")
+                    line.startsWith("نبولا: ") -> "assistant" to line.removePrefix("نبولا: ")
+                    else -> null
+                }
+            }
+            status = "در حال دریافت پاسخ هوشمند..."
+            onAiChat(history) { reply ->
+                messages = messages + "نبولا: " + reply
+                status = reply
+                if (voiceEnabled) onSpeak(reply)
+            }
+            return
+        }
         messages = messages + "نبولا: " + answer
         status = answer
         if (voiceEnabled) onSpeak(answer)
