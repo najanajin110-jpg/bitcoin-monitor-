@@ -26,6 +26,7 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var waitingForCommand = false
+    @Volatile private var aiRequestInProgress = false
     private var restarting = false
     private var pendingSpeech: String? = null
     private val conversationHistory = mutableListOf<Pair<String, String>>()
@@ -165,7 +166,8 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
 
     private fun executeLocalCommand(phrase: String): Boolean {
         val target = when {
-            phrase.contains("ساعت") -> "clock"
+            phrase.contains("ساعت رو باز کن") || phrase.contains("ساعت را باز کن") || phrase.contains("آلارم") -> "clock"
+            phrase.contains("صدای فارسی") || phrase.contains("تنظیم صدای") || phrase.contains("گفتار فارسی") -> "tts_settings"
             phrase.contains("تنظیمات") -> "settings"
             phrase.contains("وای فای") || phrase.contains("وای‌فای") -> "wifi"
             phrase.contains("دوربین") -> "camera"
@@ -197,6 +199,7 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
             val intent = when (target) {
                 "clock" -> Intent("android.intent.action.SHOW_ALARMS")
                 "settings" -> Intent(android.provider.Settings.ACTION_SETTINGS)
+                "tts_settings" -> Intent(TextToSpeech.Engine.ACTION_TTS_SETTINGS)
                 "wifi" -> Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)
                 "camera" -> Intent("android.media.action.IMAGE_CAPTURE")
                 "messages" -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MESSAGING)
@@ -248,6 +251,9 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
 
     private fun askAiInBackground(userText: String) {
         Thread {
+            aiRequestInProgress = true
+            restarting = true
+            try { recognizer?.cancel() } catch (_: Exception) {}
             var reply = "فرمانت را شنیدم، اما در حال حاضر نتوانستم پاسخ هوشمند دریافت کنم."
             var connection: HttpURLConnection? = null
             try {
@@ -282,7 +288,7 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
             } finally {
                 connection?.disconnect()
             }
-            android.os.Handler(mainLooper).post { speak(reply) }
+            android.os.Handler(mainLooper).post { aiRequestInProgress = false; speak(reply) }
         }.start()
     }
 
@@ -298,7 +304,7 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
     }
 
     private fun restartSoon() {
-        android.os.Handler(mainLooper).postDelayed({ if (!restarting) startRecognition() }, 900)
+        android.os.Handler(mainLooper).postDelayed({ if (!restarting && !aiRequestInProgress) startRecognition() }, 900)
     }
 
     private fun createChannel() {
