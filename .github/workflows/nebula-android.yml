@@ -34,9 +34,26 @@ jobs:
         run: |
           test -s nebula-android/app/build/outputs/apk/debug/app-debug.apk
           ls -lh nebula-android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Package source and APK
+        run: |
+          mkdir -p release/NEBULA-AI-2070
+          rsync -a nebula-android/ release/NEBULA-AI-2070/source/ --exclude .gradle --exclude build --exclude .idea
+          cp nebula-android/app/build/outputs/apk/debug/app-debug.apk release/NEBULA-AI-2070/NEBULA-AI-2070-debug.apk
+          cat > release/NEBULA-AI-2070/README.txt <<'EOF'
+          NEBULA AI 2070 - Android 13+ package
+
+          NEBULA-AI-2070-debug.apk: install on the target Android device.
+          source/: Android Studio project source.
+
+          Install the APK, open the app, and grant microphone/notification permissions
+          only if you choose to enable the optional wake phrase listener.
+          The listener uses Android SpeechRecognizer and may need internet and battery.
+          This is a debug build; it has not been device-tested or signed for Play Store.
+          EOF
+          cd release && zip -qr NEBULA-AI-2070-BUNDLE.zip NEBULA-AI-2070
       - uses: actions/upload-artifact@v4
         with:
-          name: NEBULA-AI-2070-debug-apk
-          path: nebula-android/app/build/outputs/apk/debug/app-debug.apk
+          name: NEBULA-AI-2070-BUNDLE
+          path: release/NEBULA-AI-2070-BUNDLE.zip
           if-no-files-found: error
           retention-days: 14
