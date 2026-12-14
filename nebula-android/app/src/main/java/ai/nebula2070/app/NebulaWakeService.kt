@@ -13,6 +13,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import androidx.core.app.NotificationCompat
 import java.util.Locale
 import java.net.HttpURLConnection
@@ -44,6 +45,10 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
         val pending = openApp?.let {
             PendingIntent.getActivity(this, 2070, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
+        val installVoicePending = PendingIntent.getActivity(
+            this, 2072, Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setContentTitle("NEBULA در حالت آماده‌باش")
@@ -58,6 +63,7 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
             )
+            .addAction(android.R.drawable.ic_menu_manage, "نصب/تنظیم صدای فارسی", installVoicePending)
             .setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setContentIntent(pending)
@@ -75,7 +81,19 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
             if (!ttsReady) {
                 pendingSpeech = "برای پاسخ صوتی فارسی، باید صدای فارسی را در تنظیمات تبدیل نوشتار به گفتار گوشی نصب یا فعال کنی."
             }
-            pendingSpeech?.let { speak(it); pendingSpeech = null }
+            tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) {}
+                override fun onDone(utteranceId: String?) {
+                    restarting = false
+                    restartSoon()
+                }
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) {
+                    restarting = false
+                    restartSoon()
+                }
+            })
+            pendingSpeech?.let { val message = it; pendingSpeech = null; speak(message) }
         }
     }
 
@@ -265,11 +283,14 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
     }
 
     private fun speak(message: String) {
-        if (ttsReady) {
-            tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "nebula_wake_reply")
-        } else {
+        if (!ttsReady) {
             pendingSpeech = message
+            return
         }
+        // Prevent the microphone recognizer from hearing Nebula's own spoken reply.
+        restarting = true
+        try { recognizer?.cancel() } catch (_: Exception) {}
+        tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "nebula_wake_reply")
     }
 
     private fun restartSoon() {
