@@ -303,6 +303,33 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                 requestSmsRead()
                 return "برای خواندن پیامک‌ها بررسی دسترسی می‌کنم."
             }
+            if (action.startsWith("app:")) {
+                val query = action.removePrefix("app:").trim().lowercase(Locale.ROOT)
+                val aliases = mapOf(
+                    "whatsapp" to listOf("com.whatsapp"),
+                    "telegram" to listOf("org.telegram.messenger", "org.thunderdog.challegram"),
+                    "chrome" to listOf("com.android.chrome"),
+                    "youtube" to listOf("com.google.android.youtube"),
+                    "maps" to listOf("com.google.android.apps.maps"),
+                    "gmail" to listOf("com.google.android.gm"),
+                    "play" to listOf("com.android.vending"),
+                    "camera" to listOf("com.sec.android.app.camera", "com.android.camera2"),
+                    "gallery" to listOf("com.sec.android.gallery3d", "com.google.android.apps.photos")
+                )
+                val packages = aliases[query].orEmpty()
+                val knownIntent = packages.firstNotNullOfOrNull { packageName ->
+                    packageManager.getLaunchIntentForPackage(packageName)
+                }
+                val labelIntent = if (knownIntent == null) {
+                    packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
+                        .firstOrNull { packageManager.getApplicationLabel(it).toString().lowercase(Locale.ROOT).contains(query) }
+                        ?.let { packageManager.getLaunchIntentForPackage(it.packageName) }
+                } else null
+                val launch = knownIntent ?: labelIntent ?: return "این برنامه نصب نیست یا امکان بازکردنش وجود ندارد."
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(launch)
+                return "برنامه درخواستی را باز کردم."
+            }
             val intent = when (action) {
                 "messages" -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MESSAGING)
                 "calendar" -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR)
@@ -372,6 +399,14 @@ private fun NebulaApp(
                 page = "تقویم"; showAddReminder = true; "فرم یادآور جدید را باز کردم. عنوان و زمانش را وارد کن."
             }
             s.contains("ماشین حساب") || s.contains("حساب") -> { page = "ابزارها"; "ماشین‌حساب را باز کردم. عبارت ریاضی را وارد کن." }
+            s.contains("واتساپ") -> onExternal("app:whatsapp")
+            s.contains("تلگرام") -> onExternal("app:telegram")
+            s.contains("کروم") || s.contains("مرورگر") -> onExternal("app:chrome")
+            s.contains("یوتیوب") -> onExternal("app:youtube")
+            s.contains("نقشه") || s.contains("گوگل مپ") -> onExternal("app:maps")
+            s.contains("جیمیل") || s.contains("ایمیل") -> onExternal("app:gmail")
+            s.contains("پلی استور") || s.contains("گوگل پلی") -> onExternal("app:play")
+            s.contains("گالری") || s.contains("عکس‌ها") -> onExternal("app:gallery")
             s.contains("وای فای") || s.contains("وای‌فای") -> onExternal("wifi")
             s.contains("دوربین") -> onExternal("camera")
             (s.contains("تماس") || s.contains("زنگ")) && (s.contains("با ") || s.contains("به ")) -> {
