@@ -13,8 +13,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -24,9 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import org.json.JSONArray
 import java.util.Locale
 
 private val bg = Color(0xFF080D22)
@@ -35,69 +39,197 @@ private val cyan = Color(0xFF62EFFF)
 private val violet = Color(0xFF9B80FF)
 
 class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
-    private var spoken by mutableStateOf("")
+    private var heard by mutableStateOf("")
     private var tts: TextToSpeech? = null
-    private val mic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) listen() }
+    private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) startListening()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         tts = TextToSpeech(this, this)
-        setContent { NebulaApp(spoken, { requestMic() }, { say(it) }) }
+        val prefs = getSharedPreferences("nebula_data", MODE_PRIVATE)
+        setContent {
+            NebulaApp(
+                initialNotes = prefs.getString("notes", "") ?: "",
+                initialReminders = prefs.getString("reminders", "") ?: "",
+                heard = heard,
+                onListen = { requestMic() },
+                onSpeak = { say(it) },
+                onExternal = { action -> openExternal(action) },
+                onSave = { notes, reminders ->
+                    prefs.edit().putString("notes", notes).putString("reminders", reminders).apply()
+                }
+            )
+        }
     }
-    override fun onInit(status: Int) { if (status == TextToSpeech.SUCCESS) tts?.language = Locale("fa", "IR") }
-    private fun say(text: String) { tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "nebula") }
+
+    override fun onInit(status: Int) {
+        if (status == TextToSpeech.SUCCESS) {
+            val result = tts?.setLanguage(Locale("fa", "IR"))
+            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                tts?.language = Locale.getDefault()
+            }
+        }
+    }
+
+    private fun say(text: String) {
+        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "nebula_reply")
+    }
+
     private fun requestMic() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) listen()
-        else mic.launch(Manifest.permission.RECORD_AUDIO)
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            startListening()
+        } else micPermission.launch(Manifest.permission.RECORD_AUDIO)
     }
-    private fun listen() {
+
+    private fun startListening() {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
             putExtra(RecognizerIntent.EXTRA_PROMPT, "با نبولا صحبت کنید")
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
         }
         try { @Suppress("DEPRECATION") startActivityForResult(intent, 2070) }
-        catch (_: Exception) { spoken = "سرویس تشخیص گفتار در دسترس نیست." }
+        catch (_: Exception) { heard = "سرویس تشخیص گفتار در دسترس نیست." }
     }
+
     @Deprecated("Deprecated in Android")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 2070 && resultCode == RESULT_OK)
-            spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() ?: "متنی تشخیص داده نشد."
+        if (requestCode == 2070 && resultCode == RESULT_OK) {
+            heard = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+        }
     }
+
+    private fun openExternal(action: String): String {
+        return try {
+            val intent = when (action) {
+                "calendar" -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR)
+                "clock" -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CLOCK)
+                "settings" -> Intent(android.provider.Settings.ACTION_SETTINGS)
+                "wifi" -> Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)
+                "camera" -> Intent("android.media.action.IMAGE_CAPTURE")
+                "dial" -> Intent(Intent.ACTION_DIAL)
+                "search" -> Intent(Intent.ACTION_WEB_SEARCH)
+                else -> return "این فرمان در نسخه فعلی پشتیبانی نمی‌شود."
+            }
+            startActivity(intent)
+            "در حال باز کردن برنامه مربوطه هستم."
+        } catch (_: Exception) { "برنامه موردنظر روی دستگاه پیدا نشد." }
+    }
+
     override fun onDestroy() { tts?.shutdown(); super.onDestroy() }
 }
 
 @Composable
-private fun NebulaApp(spoken: String, onListen: () -> Unit, onSpeak: (String) -> Unit) {
+private fun NebulaApp(
+    initialNotes: String,
+    initialReminders: String,
+    heard: String,
+    onListen: () -> Unit,
+    onSpeak: (String) -> Unit,
+    onExternal: (String) -> String,
+    onSave: (String, String) -> Unit
+) {
     var page by remember { mutableStateOf("خانه") }
-    var note by remember { mutableStateOf("") }
-    var saved by remember { mutableStateOf("") }
-    val tabs = listOf("خانه", "دستیار", "ابزارها", "تقویم", "یادداشت", "تنظیمات")
+    var notes by remember { mutableStateOf(if (initialNotes.isBlank()) emptyList() else initialNotes.split("\n").filter { it.isNotBlank() }) }
+    var reminders by remember { mutableStateOf(if (initialReminders.isBlank()) emptyList() else initialReminders.split("\n").filter { it.isNotBlank() }) }
+    var noteInput by remember { mutableStateOf("") }
+    var reminderInput by remember { mutableStateOf("") }
+    var chatInput by remember { mutableStateOf("") }
+    var messages by remember { mutableStateOf(listOf("نبولا: سلام! می‌توانم فرمان‌های داخل برنامه و چند قابلیت گوشی را اجرا کنم.")) }
+    var status by remember { mutableStateOf("آماده‌ام") }
+    var showAddReminder by remember { mutableStateOf(false) }
+    var showAddNote by remember { mutableStateOf(false) }
+    var voiceEnabled by remember { mutableStateOf(true) }
+    var notificationsEnabled by remember { mutableStateOf(true) }
+    var compactMode by remember { mutableStateOf(false) }
+    var calcInput by remember { mutableStateOf("") }
+    var calcResult by remember { mutableStateOf("") }
+
+    fun persist() = onSave(notes.joinToString("\n"), reminders.joinToString("\n"))
+
+    fun respond(raw: String) {
+        val q = raw.trim()
+        if (q.isBlank()) return
+        messages = messages + "شما: " + q
+        val s = q.lowercase(Locale("fa", "IR"))
+        var answer = when {
+            s.contains("سلام") || s.contains("درود") -> "سلام! صدایت را می‌شنوم. چه کاری برایت انجام بدهم؟"
+            s.contains("ساعت") -> "برای دیدن ساعت دقیق دستگاه، برنامه ساعت را باز می‌کنم."
+            s.contains("تقویم") -> { page = "تقویم"; "بخش تقویم را باز کردم." }
+            s.contains("یادداشت") -> { page = "یادداشت"; "بخش یادداشت‌ها باز شد. می‌توانی یادداشت تازه ذخیره کنی." }
+            s.contains("تنظیمات") -> { page = "تنظیمات"; "تنظیمات نبولا باز شد." }
+            s.contains("ابزار") -> { page = "ابزارها"; "ابزارهای هوشمند را باز کردم." }
+            s.contains("خانه") -> { page = "خانه"; "به صفحه خانه برگشتی." }
+            s.contains("دستیار") -> { page = "دستیار"; "اینجا هستم. بگو چه کاری انجام بدهم." }
+            s.contains("یادآور") && (s.contains("جدید") || s.contains("بساز") || s.contains("ثبت")) -> {
+                page = "تقویم"; showAddReminder = true; "فرم یادآور جدید را باز کردم. عنوان و زمانش را وارد کن."
+            }
+            s.contains("ماشین حساب") || s.contains("حساب") -> { page = "ابزارها"; "ماشین‌حساب را باز کردم. عبارت ریاضی را وارد کن." }
+            s.contains("وای فای") || s.contains("وای‌فای") -> onExternal("wifi")
+            s.contains("دوربین") -> onExternal("camera")
+            s.contains("تماس") || s.contains("شماره گیری") -> onExternal("dial")
+            s.contains("جستجو") || s.contains("گوگل") -> onExternal("search")
+            s.contains("تقویم گوشی") -> onExternal("calendar")
+            s.contains("تنظیمات گوشی") -> onExternal("settings")
+            s.contains("باز کن") && s.contains("ساعت") -> onExternal("clock")
+            else -> "این جمله را دریافت کردم، اما هنوز پاسخ‌گوی هوش مصنوعی آنلاین به نبولا متصل نشده است. فعلاً می‌توانم بخش‌های برنامه و فرمان‌های مشخص را اجرا کنم."
+        }
+        if (answer == "برای دیدن ساعت دقیق دستگاه، برنامه ساعت را باز می‌کنم.") answer = onExternal("clock")
+        messages = messages + "نبولا: " + answer
+        status = answer
+        if (voiceEnabled) onSpeak(answer)
+    }
+
+    LaunchedEffect(heard) {
+        if (heard.isNotBlank()) {
+            chatInput = heard
+            respond(heard)
+        }
+    }
+
     MaterialTheme(colorScheme = darkColorScheme(primary = cyan, secondary = violet, background = bg)) {
         Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF121D40), bg, Color(0xFF1B1037))))) {
-            Row(Modifier.fillMaxWidth().padding(20.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Column { Text("NEBULA", color = cyan, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp); Text("AI SYSTEM • 2070", color = Color.LightGray, fontSize = 10.sp) }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 15.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column {
+                    Text("NEBULA", color = cyan, fontSize = 25.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp)
+                    Text("AI SYSTEM • 2070", color = Color.LightGray, fontSize = 10.sp)
+                }
                 Text("● ONLINE", color = cyan, fontSize = 11.sp)
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (page) {
                     "خانه" -> Home { page = it }
-                    "دستیار" -> Assistant(spoken, onListen, onSpeak)
-                    "ابزارها" -> SimplePage("ابزارهای هوشمند", listOf("ترجمه هوشمند", "ماشین حساب", "یادآورها", "یادداشت صوتی", "جست‌وجو", "مدیریت زمان"))
-                    "تقویم" -> SimplePage("تقویم و یادآورها", listOf("امروز", "رویدادها", "یادآور جدید"))
-                    "یادداشت" -> Column(Modifier.fillMaxSize().padding(20.dp)) {
-                        Text("یادداشت‌های من", color = Color.White, fontSize = 23.sp)
-                        OutlinedTextField(note, { note = it }, Modifier.fillMaxWidth().padding(top = 16.dp), label = { Text("یادداشت جدید") })
-                        Button(onClick = { saved = note }, Modifier.padding(top = 12.dp)) { Text("ذخیره") }
-                        if (saved.isNotBlank()) Text(saved, color = cyan, modifier = Modifier.padding(top = 18.dp))
-                    }
-                    else -> SimplePage("تنظیمات سیستم", listOf("صدا و دستیار صوتی", "مجوز میکروفون", "اعلان‌ها", "امنیت و حریم خصوصی", "نمایش و جلوه‌ها", "درباره NEBULA"))
+                    "دستیار" -> Assistant(messages, chatInput, { chatInput = it }, { respond(chatInput); chatInput = "" }, onListen, status)
+                    "ابزارها" -> Tools(
+                        calcInput, { calcInput = it }, calcResult, {
+                            calcResult = try {
+                                val clean = calcInput.replace("×", "*").replace("÷", "/").replace(" ", "")
+                                val match = Regex("^-?\\d+(?:\\.\\d+)?[+*/-]-?\\d+(?:\\.\\d+)?$").matchEntire(clean)
+                                if (match == null) "عبارت ساده مثل 12+5 وارد کن"
+                                else {
+                                    val op = clean.first { it in "+*/" || (it == '-' && clean.indexOf(it) > 0) }
+                                    val parts = clean.split(op, limit = 2)
+                                    val a = parts[0].toDouble(); val b = parts[1].toDouble()
+                                    when (op) { '+' -> (a+b).toString(); '-' -> (a-b).toString(); '*' -> (a*b).toString(); else -> if (b == 0.0) "تقسیم بر صفر مجاز نیست" else (a/b).toString() }
+                                }
+                            } catch (_: Exception) { "ورودی نامعتبر است" }
+                        },
+                        { page = "تقویم" }, { page = "یادداشت" }, { onExternal("search") }
+                    )
+                    "تقویم" -> Reminders(reminders, { showAddReminder = true }, { item -> reminders = reminders - item; persist() })
+                    "یادداشت" -> Notes(notes, { showAddNote = true }, { item -> notes = notes - item; persist() })
+                    else -> SettingsPage(
+                        voiceEnabled, { voiceEnabled = it }, notificationsEnabled, { notificationsEnabled = it },
+                        compactMode, { compactMode = it }, { onSpeak("آزمایش صدای نبولا. اگر صدا را می‌شنوی، خروجی صوتی فعال است.") }
+                    )
                 }
             }
-            Row(Modifier.fillMaxWidth().background(Color(0xDD0A1029)).padding(vertical = 9.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                tabs.forEach { tab ->
-                    Column(Modifier.clickable { page = tab }.padding(5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth().background(Color(0xDD0A1029)).padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                listOf("خانه", "دستیار", "ابزارها", "تقویم", "یادداشت", "تنظیمات").forEach { tab ->
+                    Column(Modifier.clickable { page = tab }.padding(horizontal = 5.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(when(tab) { "خانه" -> Icons.Default.Home; "دستیار" -> Icons.Default.AutoAwesome; "ابزارها" -> Icons.Default.GridView; "تقویم" -> Icons.Default.CalendarMonth; "یادداشت" -> Icons.Default.Notes; else -> Icons.Default.Settings }, null, tint = if (page == tab) cyan else Color.Gray)
                         Text(tab, color = if (page == tab) cyan else Color.Gray, fontSize = 9.sp)
                     }
@@ -105,7 +237,23 @@ private fun NebulaApp(spoken: String, onListen: () -> Unit, onSpeak: (String) ->
             }
         }
     }
+
+    if (showAddNote) AlertDialog(
+        onDismissRequest = { showAddNote = false },
+        title = { Text("یادداشت جدید") },
+        text = { OutlinedTextField(noteInput, { noteInput = it }, label = { Text("متن یادداشت") }) },
+        confirmButton = { TextButton(onClick = { if (noteInput.isNotBlank()) { notes = notes + noteInput.trim(); persist(); noteInput = "" }; showAddNote = false }) { Text("ذخیره") } },
+        dismissButton = { TextButton(onClick = { showAddNote = false }) { Text("انصراف") } }
+    )
+    if (showAddReminder) AlertDialog(
+        onDismissRequest = { showAddReminder = false },
+        title = { Text("یادآور جدید") },
+        text = { OutlinedTextField(reminderInput, { reminderInput = it }, label = { Text("عنوان یادآور") }) },
+        confirmButton = { TextButton(onClick = { if (reminderInput.isNotBlank()) { reminders = reminders + reminderInput.trim(); persist(); reminderInput = "" }; showAddReminder = false }) { Text("ثبت") } },
+        dismissButton = { TextButton(onClick = { showAddReminder = false }) { Text("انصراف") } }
+    )
 }
+
 @Composable
 private fun Home(open: (String) -> Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
@@ -113,48 +261,132 @@ private fun Home(open: (String) -> Unit) {
             Text("خوش آمدید", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
             Text("سیستم هوشمند شما آماده است", color = Color.LightGray)
             Spacer(Modifier.height(20.dp))
-            Box(Modifier.fillMaxWidth().height(190.dp).background(Brush.linearGradient(listOf(Color(0xFF16416F), Color(0xFF4A2879), Color(0xFF101A3B))), RoundedCornerShape(28.dp)), Alignment.Center) {
+            Box(Modifier.fillMaxWidth().height(180.dp).background(Brush.linearGradient(listOf(Color(0xFF16416F), Color(0xFF4A2879), Color(0xFF101A3B))), RoundedCornerShape(28.dp)), Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(112.dp).background(Brush.radialGradient(listOf(cyan, violet, panel)), CircleShape), Alignment.Center) { Text("✦", color = Color.White, fontSize = 56.sp) }
+                    Box(Modifier.size(108.dp).background(Brush.radialGradient(listOf(cyan, violet, panel)), CircleShape), Alignment.Center) { Text("✦", color = Color.White, fontSize = 56.sp) }
                     Text("NEBULA CORE", color = cyan, letterSpacing = 3.sp)
                 }
             }
-            Spacer(Modifier.height(18.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Tile("آب‌وهوا", "۲۲° • صاف", Modifier.weight(1f)); Tile("وضعیت سیستم", "آماده", Modifier.weight(1f)) }
+            Spacer(Modifier.height(16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Tile("وضعیت", "آماده", Modifier.weight(1f)); Tile("دستیار", "فعال", Modifier.weight(1f)) }
             Text("دسترسی سریع", color = Color.White, fontSize = 19.sp, modifier = Modifier.padding(vertical = 16.dp))
         }
         item {
-            listOf("دستیار", "ابزارها", "تقویم", "یادداشت", "تنظیمات").chunked(3).forEach { group ->
+            listOf("دستیار", "ابزارها", "تقویم", "یادداشت", "تنظیمات").chunked(2).forEach { group ->
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.padding(bottom = 9.dp)) {
-                    group.forEach { label -> Box(Modifier.weight(1f).height(78.dp).background(panel, RoundedCornerShape(17.dp)).clickable { open(label) }, Alignment.Center) { Text(label, color = cyan) } }
-                    repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
+                    group.forEach { label -> Box(Modifier.weight(1f).height(72.dp).background(panel, RoundedCornerShape(17.dp)).clickable { open(label) }, Alignment.Center) { Text(label, color = cyan) } }
+                    if (group.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
     }
 }
+
 @Composable
 private fun Tile(title: String, value: String, modifier: Modifier = Modifier) {
     Column(modifier.background(panel, RoundedCornerShape(17.dp)).padding(14.dp)) { Text(title, color = Color.LightGray, fontSize = 12.sp); Text(value, color = cyan, fontWeight = FontWeight.Bold) }
 }
+
 @Composable
-private fun Assistant(spoken: String, listen: () -> Unit, speak: (String) -> Unit) {
-    Column(Modifier.fillMaxSize().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text("NEBULA AI", color = cyan, fontSize = 25.sp, letterSpacing = 3.sp)
-        Spacer(Modifier.height(22.dp))
-        Box(Modifier.size(170.dp).background(Brush.radialGradient(listOf(violet, Color(0xFF254B82), panel)), CircleShape), Alignment.Center) { Text("✧", color = Color.White, fontSize = 90.sp) }
-        Text("در خدمتم. چه کاری انجام دهم؟", color = Color.White, modifier = Modifier.padding(top = 22.dp))
-        if (spoken.isNotBlank()) Text(spoken, color = cyan, modifier = Modifier.padding(14.dp))
-        Button(onClick = listen, Modifier.padding(top = 14.dp)) { Icon(Icons.Default.Mic, null); Text("  شروع صحبت") }
-        OutlinedButton(onClick = { speak(spoken.ifBlank { "سلام، من نبولا هستم." }) }) { Icon(Icons.Default.VolumeUp, null); Text("  پخش پاسخ صوتی") }
-        Text("برای گفتار، مجوز میکروفون لازم است.", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(top = 14.dp))
+private fun Assistant(messages: List<String>, input: String, onInput: (String) -> Unit, send: () -> Unit, listen: () -> Unit, status: String) {
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Text("گفت‌وگو با NEBULA", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(status, color = cyan, fontSize = 12.sp, modifier = Modifier.padding(vertical = 6.dp))
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = true) {
+            items(messages.reversed()) { line ->
+                Text(line, color = if (line.startsWith("نبولا:")) cyan else Color.White,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp).background(panel, RoundedCornerShape(14.dp)).padding(13.dp))
+            }
+        }
+        OutlinedTextField(input, onInput, Modifier.fillMaxWidth(), label = { Text("پیام یا فرمانت را بنویس") }, maxLines = 3)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = listen, modifier = Modifier.weight(1f)) { Icon(Icons.Default.Mic, null); Text(" صحبت") }
+            Button(onClick = send, modifier = Modifier.weight(1f), enabled = input.isNotBlank()) { Icon(Icons.Default.Send, null); Text(" ارسال") }
+        }
     }
 }
+
 @Composable
-private fun SimplePage(title: String, rows: List<String>) {
+private fun Tools(calc: String, onCalc: (String) -> Unit, result: String, calculate: () -> Unit, reminders: () -> Unit, notes: () -> Unit, search: () -> Unit) {
+    LazyColumn(Modifier.fillMaxSize().padding(20.dp)) {
+        item {
+            Text("ابزارهای هوشمند", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(14.dp))
+            Text("ماشین حساب", color = cyan, fontSize = 18.sp)
+            OutlinedTextField(calc, onCalc, Modifier.fillMaxWidth(), label = { Text("مثلاً 125+35") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+            Button(onClick = calculate, modifier = Modifier.padding(top = 8.dp)) { Text("محاسبه") }
+            if (result.isNotBlank()) Text("نتیجه: " + result, color = cyan, modifier = Modifier.padding(8.dp))
+            Spacer(Modifier.height(14.dp))
+        }
+        items(listOf("یادآورها", "یادداشت‌ها", "جست‌وجوی وب")) { label ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).background(panel, RoundedCornerShape(14.dp)).clickable {
+                when (label) { "یادآورها" -> reminders(); "یادداشت‌ها" -> notes(); else -> search() }
+            }.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(label, color = Color.White, modifier = Modifier.weight(1f))
+                Icon(Icons.Default.ArrowForward, null, tint = cyan)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Reminders(items: List<String>, add: () -> Unit, remove: (String) -> Unit) {
     Column(Modifier.fillMaxSize().padding(20.dp)) {
-        Text(title, color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(16.dp))
-        rows.forEach { Text(it, color = Color.White, modifier = Modifier.fillMaxWidth().background(panel, RoundedCornerShape(14.dp)).padding(16.dp)); Spacer(Modifier.height(9.dp)) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("تقویم و یادآورها", color = Color.White, fontSize = 22.sp, modifier = Modifier.weight(1f))
+            Button(onClick = add) { Icon(Icons.Default.Add, null); Text("جدید") }
+        }
+        Spacer(Modifier.height(12.dp))
+        if (items.isEmpty()) Text("هنوز یادآوری ثبت نشده است.", color = Color.LightGray)
+        LazyColumn { items(items) { item ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).background(panel, RoundedCornerShape(14.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(item, color = Color.White, modifier = Modifier.weight(1f))
+                IconButton(onClick = { remove(item) }) { Icon(Icons.Default.Delete, null, tint = Color(0xFFFF8298)) }
+            }
+        } }
+    }
+}
+
+@Composable
+private fun Notes(items: List<String>, add: () -> Unit, remove: (String) -> Unit) {
+    Column(Modifier.fillMaxSize().padding(20.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("یادداشت‌های من", color = Color.White, fontSize = 22.sp, modifier = Modifier.weight(1f))
+            Button(onClick = add) { Icon(Icons.Default.Add, null); Text("جدید") }
+        }
+        Spacer(Modifier.height(12.dp))
+        if (items.isEmpty()) Text("هنوز یادداشتی ذخیره نشده است.", color = Color.LightGray)
+        LazyColumn { items(items) { item ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).background(panel, RoundedCornerShape(14.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(item, color = Color.White, modifier = Modifier.weight(1f))
+                IconButton(onClick = { remove(item) }) { Icon(Icons.Default.Delete, null, tint = Color(0xFFFF8298)) }
+            }
+        } }
+    }
+}
+
+@Composable
+private fun SettingsPage(voice: Boolean, onVoice: (Boolean) -> Unit, notifications: Boolean, onNotifications: (Boolean) -> Unit, compact: Boolean, onCompact: (Boolean) -> Unit, testVoice: () -> Unit) {
+    LazyColumn(Modifier.fillMaxSize().padding(20.dp)) {
+        item {
+            Text("تنظیمات سیستم", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(14.dp))
+            SettingSwitch("پاسخ صوتی دستیار", voice, onVoice)
+            SettingSwitch("اعلان‌ها", notifications, onNotifications)
+            SettingSwitch("نمایش فشرده", compact, onCompact)
+            Spacer(Modifier.height(10.dp))
+            Button(onClick = testVoice, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Default.VolumeUp, null); Text("آزمایش صدای فارسی") }
+            Text("مجوز میکروفون هنگام اولین استفاده درخواست می‌شود. فعال‌سازی دستیار همیشه‌شنوا به مجوزها و محدودیت‌های اندروید وابسته است.", color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp))
+            Text("درباره NEBULA", color = cyan, fontSize = 18.sp, modifier = Modifier.padding(top = 22.dp))
+            Text("NEBULA AI SYSTEM • 2070 • نسخه آزمایشی", color = Color.LightGray)
+        }
+    }
+}
+
+@Composable
+private fun SettingSwitch(label: String, value: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).background(panel, RoundedCornerShape(14.dp)).padding(horizontal = 15.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = Color.White, modifier = Modifier.weight(1f))
+        Switch(checked = value, onCheckedChange = onChange)
     }
 }
