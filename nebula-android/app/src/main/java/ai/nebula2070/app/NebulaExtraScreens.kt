@@ -132,7 +132,7 @@ fun NebulaLockPreview(onUnlock: () -> Unit) {
     LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) } }
     val time = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date(now))
     val date = java.text.SimpleDateFormat("EEEE، d MMMM", java.util.Locale("fa", "IR")).format(java.util.Date(now))
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF071A40), Color(0xFF09051D), Color(0xFF1B0B3C))).padding(24.dp)) , contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF071A40), Color(0xFF09051D), Color(0xFF1B0B3C)))).padding(24.dp) , contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Icon(Icons.Filled.Lock, null, tint = extraCyan, modifier = Modifier.size(36.dp))
             Text("NEBULA • SECURE VIEW", color = extraCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
