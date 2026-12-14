@@ -142,7 +142,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         return try {
             val intent = when (action) {
                 "calendar" -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR)
-                "clock" -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CLOCK)
+                "clock" -> Intent("android.intent.action.SHOW_ALARMS")
                 "settings" -> Intent(android.provider.Settings.ACTION_SETTINGS)
                 "wifi" -> Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)
                 "camera" -> Intent("android.media.action.IMAGE_CAPTURE")
