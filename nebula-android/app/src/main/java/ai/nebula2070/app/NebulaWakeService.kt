@@ -27,6 +27,7 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
     private var waitingForCommand = false
     private var restarting = false
     private var pendingSpeech: String? = null
+    private val conversationHistory = mutableListOf<Pair<String, String>>()
 
     override fun onCreate() {
         super.onCreate()
@@ -236,15 +237,25 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
                     setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 }
                 val messages = JSONArray()
-                    .put(JSONObject().put("role", "system").put("content", "تو نبولا، دستیار فارسی‌زبان هستی. فقط فارسی روان پاسخ بده. کوتاه، طبیعی و مکالمه‌ای صحبت کن. اگر فرمانی نیازمند دسترسی یا تأیید گوشی است، صادقانه توضیح بده و ادعا نکن انجام شده است."))
-                    .put(JSONObject().put("role", "user").put("content", userText))
+                    .put(JSONObject().put("role", "system").put("content", "تو نبولا، دستیار فارسی‌زبان هستی. همیشه فارسی روان و طبیعی پاسخ بده، مگر کاربر صریحاً زبان دیگری بخواهد. مثل یک دستیار مکالمه‌ای به پرسش‌ها پاسخ بده، سؤال روشن‌کننده بپرس و زمینه گفت‌وگو را حفظ کن. پاسخ‌ها کوتاه و مفید باشند. اگر فرمانی نیازمند دسترسی یا تأیید گوشی است، صادقانه توضیح بده و ادعا نکن انجام شده است."))
+                synchronized(conversationHistory) {
+                    conversationHistory.add("user" to userText)
+                    conversationHistory.takeLast(12).forEach { (role, content) ->
+                        messages.put(JSONObject().put("role", role).put("content", content))
+                    }
+                }
                 connection.outputStream.use {
                     it.write(JSONObject().put("messages", messages).toString().toByteArray(Charsets.UTF_8))
                 }
                 val code = connection.responseCode
                 val stream = if (code in 200..299) connection.inputStream else connection.errorStream
                 val body = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                if (code in 200..299) reply = JSONObject(body).optString("reply", reply)
+                if (code in 200..299) {
+                    reply = JSONObject(body).optString("reply", reply)
+                    synchronized(conversationHistory) { conversationHistory.add("assistant" to reply) }
+                } else {
+                    reply = "ارتباط با هوش مصنوعی برقرار نشد. اتصال اینترنت را بررسی کن."
+                }
             } catch (_: Exception) {
             } finally {
                 connection?.disconnect()
