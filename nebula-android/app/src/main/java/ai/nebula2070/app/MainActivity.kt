@@ -46,6 +46,7 @@ private val violet = Color(0xFF9B80FF)
 
 class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private var heard by mutableStateOf("")
+    private var speechResult by mutableStateOf("")
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var pendingDialName: String? = null
@@ -71,6 +72,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                 initialNotes = prefs.getString("notes", "") ?: "",
                 initialReminders = prefs.getString("reminders", "") ?: "",
                 heard = heard,
+                speechResult = speechResult,
                 onListen = { requestMic() },
                 onSpeak = { say(it) },
                 onExternal = { action -> openExternal(action) },
@@ -182,7 +184,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == 2070 && resultCode == RESULT_OK) {
-            heard = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            speechResult = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
         }
     }
 
@@ -252,6 +254,7 @@ private fun NebulaApp(
     initialNotes: String,
     initialReminders: String,
     heard: String,
+    speechResult: String,
     onListen: () -> Unit,
     onSpeak: (String) -> Unit,
     onExternal: (String) -> String,
@@ -336,10 +339,10 @@ private fun NebulaApp(
         if (voiceEnabled) onSpeak(answer)
     }
 
-    LaunchedEffect(heard) {
-        if (heard.isNotBlank()) {
-            chatInput = heard
-            respond(heard)
+    LaunchedEffect(speechResult) {
+        if (speechResult.isNotBlank()) {
+            chatInput = speechResult
+            respond(speechResult)
         }
     }
 
