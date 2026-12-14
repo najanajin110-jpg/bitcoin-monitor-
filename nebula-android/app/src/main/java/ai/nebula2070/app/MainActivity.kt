@@ -272,6 +272,8 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 val messages = JSONArray()
+                messages.put(JSONObject().put("role", "system").put("content",
+                    "تو نبولا، دستیار هوشمند فارسی‌زبان هستی. همیشه فقط به زبان فارسی روان پاسخ بده، مگر کاربر صریحاً زبان دیگری بخواهد. پاسخ‌ها طبیعی، مکالمه‌ای، روشن و کوتاه باشند. اگر درباره اجرای فرمان گوشی پرسیده شد، هرگز ادعا نکن کاری انجام شده مگر برنامه واقعاً آن را اجرا کرده باشد."))
                 history.takeLast(12).forEach { (role, content) ->
                     messages.put(JSONObject().put("role", role).put("content", content))
                 }
@@ -392,7 +394,7 @@ private fun NebulaApp(
         }
         if (answer == "برای دیدن ساعت دقیق دستگاه، برنامه ساعت را باز می‌کنم.") answer = onExternal("clock")
         if (answer.isBlank()) {
-            val history = (messages + "شما: " + q).takeLast(12).mapNotNull { line ->
+            val history = messages.takeLast(12).mapNotNull { line ->
                 when {
                     line.startsWith("شما: ") -> "user" to line.removePrefix("شما: ")
                     line.startsWith("نبولا: ") -> "assistant" to line.removePrefix("نبولا: ")
@@ -433,19 +435,9 @@ private fun NebulaApp(
                     "خانه" -> Home { page = it }
                     "دستیار" -> Assistant(messages, chatInput, { chatInput = it }, { respond(chatInput); chatInput = "" }, onListen, status)
                     "ابزارها" -> Tools(
-                        calcInput, { calcInput = it }, calcResult, {
-                            calcResult = try {
-                                val clean = calcInput.replace("×", "*").replace("÷", "/").replace(" ", "")
-                                val match = Regex("^-?\\d+(?:\\.\\d+)?[+*/-]-?\\d+(?:\\.\\d+)?$").matchEntire(clean)
-                                if (match == null) "عبارت ساده مثل 12+5 وارد کن"
-                                else {
-                                    val op = clean.first { it in "+*/" || (it == '-' && clean.indexOf(it) > 0) }
-                                    val parts = clean.split(op, limit = 2)
-                                    val a = parts[0].toDouble(); val b = parts[1].toDouble()
-                                    when (op) { '+' -> (a+b).toString(); '-' -> (a-b).toString(); '*' -> (a*b).toString(); else -> if (b == 0.0) "تقسیم بر صفر مجاز نیست" else (a/b).toString() }
-                                }
-                            } catch (_: Exception) { "ورودی نامعتبر است" }
-                        },
+                        calcInput, { calcInput = it }, calcResult,
+                        { key -> calcInput = when (key) { "C" -> ""; "⌫" -> calcInput.dropLast(1); "=" -> calcInput; else -> calcInput + key } },
+                        { calcResult = try { CalculatorEngine.evaluate(calcInput).toString().removeSuffix(".0") } catch (e: Exception) { e.message ?: "عبارت نامعتبر است" } },
                         { page = "تقویم" }, { page = "یادداشت" }, { onExternal("search") }
                     )
                     "تقویم" -> Reminders(reminders, { showAddReminder = true }, { item -> reminders = reminders - item; persist() })
@@ -537,15 +529,27 @@ private fun Assistant(messages: List<String>, input: String, onInput: (String) -
 }
 
 @Composable
-private fun Tools(calc: String, onCalc: (String) -> Unit, result: String, calculate: () -> Unit, reminders: () -> Unit, notes: () -> Unit, search: () -> Unit) {
+private fun Tools(calc: String, onCalc: (String) -> Unit, result: String, onKey: (String) -> Unit, calculate: () -> Unit, reminders: () -> Unit, notes: () -> Unit, search: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(20.dp)) {
         item {
             Text("ابزارهای هوشمند", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(14.dp))
             Text("ماشین حساب", color = cyan, fontSize = 18.sp)
-            OutlinedTextField(calc, onCalc, Modifier.fillMaxWidth(), label = { Text("مثلاً 125+35") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-            Button(onClick = calculate, modifier = Modifier.padding(top = 8.dp)) { Text("محاسبه") }
-            if (result.isNotBlank()) Text("نتیجه: " + result, color = cyan, modifier = Modifier.padding(8.dp))
+            OutlinedTextField(calc, onCalc, Modifier.fillMaxWidth(), label = { Text("عبارت ریاضی؛ مانند (125+35)×2") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+            val keys = listOf("7","8","9","÷","4","5","6","×","1","2","3","−","0",".","(",")","+","⌫","C","=")
+            Column(Modifier.fillMaxWidth().padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                keys.chunked(4).forEach { rowKeys ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        rowKeys.forEach { key ->
+                            Button(onClick = { if (key == "=") calculate() else onKey(when(key) { "×" -> "*"; "÷" -> "/"; "−" -> "-"; else -> key }) },
+                                modifier = Modifier.weight(1f).height(48.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = if (key in listOf("=","C")) cyan else panel, contentColor = if (key in listOf("=","C")) bg else Color.White)) { Text(key, fontSize = 18.sp) }
+                        }
+                        repeat(4-rowKeys.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+            if (result.isNotBlank()) Text("نتیجه: " + result, color = cyan, fontSize = 20.sp, modifier = Modifier.padding(8.dp))
             Spacer(Modifier.height(14.dp))
         }
         items(listOf("یادآورها", "یادداشت‌ها", "جست‌وجوی وب")) { label ->
