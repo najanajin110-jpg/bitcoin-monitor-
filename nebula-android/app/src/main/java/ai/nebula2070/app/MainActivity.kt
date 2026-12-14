@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.ContactsContract
+import android.provider.Telephony
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
@@ -48,6 +49,9 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var pendingDialName: String? = null
+    private val smsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) readLatestSms() else heard = "برای خواندن پیامک‌ها باید اجازه دسترسی به پیامک‌ها را بدهی."
+    }
     private val contactsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         val name = pendingDialName
         pendingDialName = null
@@ -124,6 +128,31 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         } catch (_: Exception) { heard = "نتوانستم شماره مخاطب را باز کنم." }
     }
 
+    private fun requestSmsRead() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED) readLatestSms()
+        else smsPermission.launch(Manifest.permission.READ_SMS)
+    }
+
+    private fun readLatestSms() {
+        try {
+            val rows = mutableListOf<Pair<String, String>>()
+            contentResolver.query(Telephony.Sms.Inbox.CONTENT_URI, arrayOf(Telephony.Sms.ADDRESS, Telephony.Sms.BODY), null, null, Telephony.Sms.DATE + " DESC")?.use { cursor ->
+                val ai = cursor.getColumnIndex(Telephony.Sms.ADDRESS)
+                val bi = cursor.getColumnIndex(Telephony.Sms.BODY)
+                while (cursor.moveToNext() && rows.size < 3) {
+                    val sender = if (ai >= 0) cursor.getString(ai).orEmpty() else ""
+                    val body = if (bi >= 0) cursor.getString(bi).orEmpty() else ""
+                    if (body.isNotBlank()) rows.add(sender to body)
+                }
+            }
+            if (rows.isEmpty()) { heard = "پیامکی در صندوق ورودی پیدا نکردم."; say(heard) }
+            else {
+                val spoken = rows.mapIndexed { i, row -> "پیام " + (i + 1) + " از " + row.first.ifBlank { "فرستنده ناشناس" } + ": " + row.second }.joinToString(". ")
+                heard = "در حال خواندن " + rows.size + " پیامک آخر صندوق ورودی."
+                say(spoken)
+            }
+        } catch (_: Exception) { heard = "خواندن پیامک‌ها انجام نشد یا مجوز داده نشد."; say(heard) }
+    }
     private fun requestContactDial(name: String) {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) dialContact(name)
         else {
@@ -194,6 +223,10 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
             if (action.startsWith("dial:")) {
                 requestContactDial(action.removePrefix("dial:").trim())
                 return "در حال پیدا کردن مخاطب..."
+            }
+            if (action == "sms_read") {
+                requestSmsRead()
+                return "برای خواندن پیامک‌ها بررسی دسترسی می‌کنم."
             }
             val intent = when (action) {
                 "messages" -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MESSAGING)
@@ -266,10 +299,13 @@ private fun NebulaApp(
             (s.contains("تماس") || s.contains("زنگ")) && (s.contains("با ") || s.contains("به ")) -> {
                 val name = q.substringAfter("با ", q.substringAfter("به ", "")).trim()
                     .removePrefix("آقای ").removePrefix("خانم ")
+                    .replace(Regex("\\s*(تماس بگیر|تماس بزن|زنگ بزن).*?$"), "")
                     .replace(Regex("[؟?.،!]+$"), "").trim()
                 if (name.isBlank()) "نام مخاطب را متوجه نشدم."
                 else onExternal("dial:$name")
             }
+            (s.contains("پیامک") || s.contains("اس ام اس") || s.contains("sms")) &&
+                (s.contains("بخون") || s.contains("بخوان") || s.contains("بلند") || s.contains("آخرین")) -> onExternal("sms_read")
             s.contains("پیامک") || s.contains("اس ام اس") || s.contains("sms") -> onExternal("messages")
             s.contains("تماس") || s.contains("شماره گیری") -> onExternal("dial")
             s.contains("جستجو") || s.contains("گوگل") -> onExternal("search")
