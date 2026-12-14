@@ -156,6 +156,45 @@ private fun HomeScreen(
         }
 
         AssistantOrb(onOpenAssistant)
+
+        var taskMeeting by remember { mutableStateOf(false) }
+        var taskCall by remember { mutableStateOf(false) }
+        GlassPanel(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("کارهای امروز", color = white, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("برنامه روزانه", color = cyan, fontSize = 10.sp)
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = taskMeeting, onCheckedChange = { taskMeeting = it }, colors = CheckboxDefaults.colors(checkedColor = cyan, uncheckedColor = muted))
+                    Text("جلسه کاری ساعت ۹", color = white, fontSize = 12.sp)
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = taskCall, onCheckedChange = { taskCall = it }, colors = CheckboxDefaults.colors(checkedColor = cyan, uncheckedColor = muted))
+                    Text("تماس با دوستان", color = white, fontSize = 12.sp)
+                }
+            }
+        }
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            GlassPanel(Modifier.weight(1f)) {
+                Column {
+                    Icon(Icons.Filled.Translate, null, tint = cyan, modifier = Modifier.size(25.dp))
+                    Text("ترجمه زنده", color = white, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Hello, Welcome!", color = muted, fontSize = 11.sp)
+                    Text("سلام، خوش آمدید", color = white, fontSize = 11.sp)
+                }
+            }
+            GlassPanel(Modifier.weight(1f)) {
+                Column {
+                    Icon(Icons.Filled.BatteryChargingFull, null, tint = Color(0xFF55F2B2), modifier = Modifier.size(25.dp))
+                    Text("وضعیت سیستم", color = white, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Galaxy A22 5G", color = muted, fontSize = 10.sp)
+                    Text("اتصال و باتری دستگاه", color = muted, fontSize = 10.sp)
+                }
+            }
+        }
+
         GlassPanel(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth()) {
                 Text("دسترسی سریع", color = white, fontSize = 16.sp, fontWeight = FontWeight.Bold)
