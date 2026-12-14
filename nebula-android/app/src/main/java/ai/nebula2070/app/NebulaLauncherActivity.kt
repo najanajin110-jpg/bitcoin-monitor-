@@ -113,7 +113,7 @@ private fun NebulaLauncher() {
                     onAppInfo = { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))) }
                 )
                 "دستیار" -> AssistantScreen { context.startActivity(Intent(context, MainActivity::class.java)) }
-                else -> HomeScreen(now, shortcuts, onOpenAssistant = { context.startActivity(Intent(context, MainActivity::class.java)) }, onOpenApps = { selectedTab = "برنامه‌ها" }, onOpenTools = { selectedTab = "ابزارها" }, onOpenWeather = { selectedTab = "هواشناسی" }, onLaunch = { launchAction(context, it) }, onSearch = { query ->
+                else -> HomeScreen(now, shortcuts, onOpenAssistant = { context.startActivity(Intent(context, MainActivity::class.java)) }, onOpenApps = { selectedTab = "برنامه‌ها" }, onOpenTools = { selectedTab = "ابزارها" }, onOpenWeather = { selectedTab = "هواشناسی" }, onOpenTranslate = { selectedTab = "ترجمه" }, onLaunch = { launchAction(context, it) }, onSearch = { query ->
             val url = "https://www.google.com/search?q=" + Uri.encode(query)
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         })
@@ -131,6 +131,7 @@ private fun HomeScreen(
     onOpenApps: () -> Unit,
     onOpenTools: () -> Unit,
     onOpenWeather: () -> Unit,
+    onOpenTranslate: () -> Unit,
     onLaunch: (String) -> Unit,
     onSearch: (String) -> Unit
 ) {
@@ -263,7 +264,7 @@ private fun HomeScreen(
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GlassPanel(Modifier.weight(1f)) {
+            GlassPanel(Modifier.weight(1f).clickable { onOpenTranslate() }) {
                 Column {
                     Icon(Icons.Filled.Translate, null, tint = cyan, modifier = Modifier.size(25.dp))
                     Text("ترجمه زنده", color = white, fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -515,7 +516,7 @@ private fun BottomNavigation(selected: String, onSelect: (String) -> Unit) {
         NavItem("خانه", Icons.Filled.Home, selected == "خانه") { onSelect("خانه") }
         NavItem("برنامه‌ها", Icons.Filled.Apps, selected == "برنامه‌ها") { onSelect("برنامه‌ها") }
         NavItem("ابزارها", Icons.Filled.Tune, selected == "ابزارها") { onSelect("ابزارها") }
-        NavItem("هوا", Icons.Filled.WbSunny, selected == "هواشناسی") { onSelect("هواشناسی") }
+        NavItem("دستیار", Icons.Filled.AutoAwesome, selected == "دستیار") { onSelect("دستیار") }
         NavItem("تقویم", Icons.Filled.CalendarMonth, selected == "تقویم") { onSelect("تقویم") }
         NavItem("تنظیمات", Icons.Filled.Settings, selected == "تنظیمات") { onSelect("تنظیمات") }
     }
