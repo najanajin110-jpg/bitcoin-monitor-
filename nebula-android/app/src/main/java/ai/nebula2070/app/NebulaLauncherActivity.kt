@@ -95,14 +95,17 @@ private fun NebulaLauncher() {
                 "برنامه‌ها" -> AppDrawer(installedApps, searchText, { searchText = it }) { openInstalledApp(context, it) }
                 "ابزارها" -> ToolsScreen { if (it == "weather") selectedTab = "هواشناسی" else launchAction(context, it) }
                 "هواشناسی" -> NebulaWeatherScreen()
-                "تقویم" -> CalendarScreen(now)
+                "ترجمه" -> NebulaTranslateScreen()
+                "پیش‌نمایش قفل" -> NebulaLockPreview { selectedTab = "خانه" }
+                "رویداد جدید" -> NebulaCalendarEventScreen()
+                "تقویم" -> CalendarScreen(now) { selectedTab = "رویداد جدید" }
                 "تنظیمات" -> SettingsScreen(
                     onHomeSettings = { openHomeSettings(context) },
                     onSystemSettings = { context.startActivity(Intent(Settings.ACTION_SETTINGS)) },
                     onAppInfo = { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))) }
                 )
                 "دستیار" -> AssistantScreen { context.startActivity(Intent(context, MainActivity::class.java)) }
-                else -> HomeScreen(now, shortcuts, onOpenAssistant = { context.startActivity(Intent(context, MainActivity::class.java)) }, onOpenApps = { selectedTab = "برنامه‌ها" }, onOpenTools = { selectedTab = "ابزارها" }, onLaunch = { launchAction(context, it) }, onSearch = { query ->
+                else -> HomeScreen(now, shortcuts, onOpenAssistant = { context.startActivity(Intent(context, MainActivity::class.java)) }, onOpenApps = { selectedTab = "برنامه‌ها" }, onOpenTools = { selectedTab = "ابزارها" }, onOpenWeather = { selectedTab = "هواشناسی" }, onLaunch = { launchAction(context, it) }, onSearch = { query ->
             val url = "https://www.google.com/search?q=" + Uri.encode(query)
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         })
@@ -119,6 +122,7 @@ private fun HomeScreen(
     onOpenAssistant: () -> Unit,
     onOpenApps: () -> Unit,
     onOpenTools: () -> Unit,
+    onOpenWeather: () -> Unit,
     onLaunch: (String) -> Unit,
     onSearch: (String) -> Unit
 ) {
@@ -169,7 +173,7 @@ private fun HomeScreen(
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GlassPanel(Modifier.weight(1f).clickable { onOpenTools() }) {
+            GlassPanel(Modifier.weight(1f).clickable { onOpenWeather() }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.WbSunny, null, tint = Color(0xFFFFC95C), modifier = Modifier.size(27.dp))
                     Spacer(Modifier.width(8.dp))
@@ -400,7 +404,9 @@ private fun AppDrawer(apps: List<LauncherApp>, query: String, onQuery: (String) 
 private fun ToolsScreen(onLaunch: (String) -> Unit) {
     val tools = listOf(
         LauncherApp("آب‌وهوای زنده", Icons.Filled.WbSunny, "weather"),
-        LauncherApp("ترجمه", Icons.Filled.Translate, "translate"),
+        LauncherApp("ترجمه زنده", Icons.Filled.Translate, "translate-screen"),
+        LauncherApp("رویداد جدید", Icons.Filled.Event, "event-screen"),
+        LauncherApp("پیش‌نمایش قفل", Icons.Filled.Lock, "lock-preview"),
         LauncherApp("جستجوی وب", Icons.Filled.Search, "search"),
         LauncherApp("ماشین‌حساب", Icons.Filled.Calculate, "calculator"),
         LauncherApp("تقویم", Icons.Filled.CalendarMonth, "calendar"),
@@ -421,7 +427,7 @@ private fun ToolsScreen(onLaunch: (String) -> Unit) {
 }
 
 @Composable
-private fun CalendarScreen(now: Long) {
+private fun CalendarScreen(now: Long, onAddEvent: () -> Unit) {
     val month = SimpleDateFormat("MMMM yyyy", Locale("fa", "IR")).format(Date(now))
     Column(Modifier.fillMaxSize().padding(18.dp)) {
         Text("تقویم", color = cyan, fontSize = 24.sp, fontWeight = FontWeight.Bold)
@@ -432,7 +438,9 @@ private fun CalendarScreen(now: Long) {
                 Spacer(Modifier.height(10.dp))
                 Text(SimpleDateFormat("EEEE، d MMMM yyyy", Locale("fa", "IR")).format(Date(now)), color = cyan, fontSize = 16.sp)
                 Spacer(Modifier.height(14.dp))
-                Text("برای افزودن رویداد یا یادآور، تقویم دستگاه را باز کن.", color = muted, fontSize = 13.sp)
+                Text("رویدادها در تقویم گوشی ذخیره می‌شوند.", color = muted, fontSize = 13.sp)
+                Spacer(Modifier.height(12.dp))
+                Button(onClick = onAddEvent, modifier = Modifier.fillMaxWidth()) { Text("افزودن رویداد جدید") }
             }
         }
     }
@@ -565,6 +573,9 @@ private fun launchAction(context: android.content.Context, action: String) {
             "translate" -> Intent(Intent.ACTION_VIEW, Uri.parse("https://translate.google.com"))
             "calculator" -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALCULATOR)
             "notes" -> Intent(context, MainActivity::class.java)
+            "translate-screen" -> Intent(context, NebulaLauncherActivity::class.java).putExtra("nebula_tab", "ترجمه")
+            "event-screen" -> Intent(context, NebulaLauncherActivity::class.java).putExtra("nebula_tab", "رویداد جدید")
+            "lock-preview" -> Intent(context, NebulaLauncherActivity::class.java).putExtra("nebula_tab", "پیش‌نمایش قفل")
             "store" -> Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=ai.nebula2070.app"))
             else -> return
         }
