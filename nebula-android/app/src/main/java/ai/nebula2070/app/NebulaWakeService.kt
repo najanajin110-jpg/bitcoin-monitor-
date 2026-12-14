@@ -71,6 +71,9 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
             val result = tts?.setLanguage(Locale.forLanguageTag("fa-IR"))
             ttsReady = result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
             tts?.setSpeechRate(0.92f)
+            if (!ttsReady) {
+                pendingSpeech = "برای پاسخ صوتی فارسی، باید صدای فارسی را در تنظیمات تبدیل نوشتار به گفتار گوشی نصب یا فعال کنی."
+            }
             pendingSpeech?.let { speak(it); pendingSpeech = null }
         }
     }
@@ -127,7 +130,7 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
             } else {
                 waitingForCommand = false
                 if (!executeLocalCommand(command)) {
-                    speak("این فرمان هنوز در فهرست فرمان‌های قابل اجرای گوشی نیست. نام برنامه یا یکی از فرمان‌های پشتیبانی‌شده را بگو.")
+                    askAiInBackground(command)
                 }
             }
             return
@@ -136,7 +139,7 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
         if (waitingForCommand) {
             waitingForCommand = false
             if (!executeLocalCommand(phrase)) {
-                speak("این فرمان هنوز در فهرست فرمان‌های قابل اجرای گوشی نیست. نام برنامه یا یکی از فرمان‌های پشتیبانی‌شده را بگو.")
+                askAiInBackground(raw)
             }
         }
     }
@@ -251,8 +254,11 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
     }
 
     private fun speak(message: String) {
-        if (ttsReady) tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "nebula_wake_reply")
-        else pendingSpeech = message
+        if (ttsReady) {
+            tts?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "nebula_wake_reply")
+        } else {
+            pendingSpeech = message
+        }
     }
 
     private fun restartSoon() {
