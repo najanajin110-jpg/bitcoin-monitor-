@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -71,6 +72,13 @@ private fun NebulaLauncher() {
     var searchText by remember { mutableStateOf("") }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val installedApps = remember(context) { loadLaunchableApps(context) }
+    fun goBack() {
+        selectedTab = when (selectedTab) {
+            "هواشناسی", "ترجمه", "رویداد جدید", "پیش‌نمایش قفل" -> "ابزارها"
+            else -> "خانه"
+        }
+    }
+    BackHandler(enabled = selectedTab != "خانه") { goBack() }
     LaunchedEffect(Unit) {
         while (true) {
             now = System.currentTimeMillis()
@@ -91,6 +99,19 @@ private fun NebulaLauncher() {
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF061638), bg, Color(0xFF10072A))))) {
         StarField(Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
+            if (selectedTab != "خانه") {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = { goBack() }) {
+                        Icon(Icons.Filled.ArrowBack, contentDescription = "بازگشت", tint = cyan)
+                    }
+                    Text(selectedTab, color = white, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { selectedTab = "خانه" }) { Text("خانه", color = cyan) }
+                }
+            }
             when (selectedTab) {
                 "برنامه‌ها" -> AppDrawer(installedApps, searchText, { searchText = it }) { openInstalledApp(context, it) }
                 "ابزارها" -> ToolsScreen { action ->
