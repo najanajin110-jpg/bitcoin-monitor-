@@ -93,7 +93,15 @@ private fun NebulaLauncher() {
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             when (selectedTab) {
                 "برنامه‌ها" -> AppDrawer(installedApps, searchText, { searchText = it }) { openInstalledApp(context, it) }
-                "ابزارها" -> ToolsScreen { if (it == "weather") selectedTab = "هواشناسی" else launchAction(context, it) }
+                "ابزارها" -> ToolsScreen { action ->
+                    selectedTab = when (action) {
+                        "weather" -> "هواشناسی"
+                        "translate-screen" -> "ترجمه"
+                        "event-screen" -> "رویداد جدید"
+                        "lock-preview" -> "پیش‌نمایش قفل"
+                        else -> { launchAction(context, action); "ابزارها" }
+                    }
+                }
                 "هواشناسی" -> NebulaWeatherScreen()
                 "ترجمه" -> NebulaTranslateScreen()
                 "پیش‌نمایش قفل" -> NebulaLockPreview { selectedTab = "خانه" }
