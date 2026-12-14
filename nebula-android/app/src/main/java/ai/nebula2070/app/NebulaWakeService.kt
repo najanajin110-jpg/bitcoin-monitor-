@@ -114,15 +114,30 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
     private fun handleSpeech(raw: String) {
         val phrase = raw.trim().lowercase(Locale("fa", "IR"))
         if (phrase.isBlank()) return
-        if (phrase.contains("سلام نبولا") || phrase.contains("سلام نِبولا")) {
-            waitingForCommand = true
-            speak("بله، گوش می‌دهم. فرمانت را بگو.")
+
+        // If the wake phrase and the command arrive in one recognition result,
+        // do not discard the command after the wake phrase.
+        val wakePhrases = listOf("سلام نبولا", "سلام نِبولا", "سلام نِبولا")
+        val wake = wakePhrases.firstOrNull { phrase.contains(it) }
+        if (wake != null) {
+            val command = phrase.substringAfter(wake).trim().trim(',', '،', '.', '!', '؟', ' ')
+            if (command.isBlank()) {
+                waitingForCommand = true
+                speak("بله، گوش می‌دهم. فرمانت را بگو.")
+            } else {
+                waitingForCommand = false
+                if (!executeLocalCommand(command)) {
+                    speak("این فرمان هنوز در فهرست فرمان‌های قابل اجرای گوشی نیست. نام برنامه یا یکی از فرمان‌های پشتیبانی‌شده را بگو.")
+                }
+            }
             return
         }
+
         if (waitingForCommand) {
             waitingForCommand = false
-            if (executeLocalCommand(phrase)) return
-            askAiInBackground(raw)
+            if (!executeLocalCommand(phrase)) {
+                speak("این فرمان هنوز در فهرست فرمان‌های قابل اجرای گوشی نیست. نام برنامه یا یکی از فرمان‌های پشتیبانی‌شده را بگو.")
+            }
         }
     }
 
@@ -137,7 +152,19 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
             phrase.contains("کروم") || phrase.contains("مرورگر") -> "com.android.chrome"
             phrase.contains("یوتیوب") -> "com.google.android.youtube"
             phrase.contains("گالری") || phrase.contains("عکس‌ها") -> "com.sec.android.gallery3d"
+            phrase.contains("پیام") -> "messages"
+            phrase.contains("تقویم") -> "calendar"
+            phrase.contains("نقشه") || phrase.contains("مپ") -> "maps"
+            phrase.contains("جیمیل") || phrase.contains("ایمیل") -> "gmail"
+            phrase.contains("پلی استور") || phrase.contains("گوگل پلی") -> "play"
+            phrase.contains("خانه") || phrase.contains("صفحه اصلی") -> "home"
             phrase.contains("توقف شنود") || phrase.contains("خاموش شو") -> "stop"
+            phrase.contains("باز کن") || phrase.contains("اجرا کن") -> {
+                val appName = phrase.replace("لطفا", "").replace("رو باز کن", "")
+                    .replace("را باز کن", "").replace("باز کن", "")
+                    .replace("اجرا کن", "").replace("برنامه", "").trim()
+                findInstalledApp(appName) ?: return false
+            }
             else -> return false
         }
         if (target == "stop") {
@@ -150,6 +177,18 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
                 "settings" -> Intent(android.provider.Settings.ACTION_SETTINGS)
                 "wifi" -> Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)
                 "camera" -> Intent("android.media.action.IMAGE_CAPTURE")
+                "messages" -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MESSAGING)
+                "calendar" -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR)
+                "maps" -> packageManager.getLaunchIntentForPackage("com.google.android.apps.maps")
+                "gmail" -> packageManager.getLaunchIntentForPackage("com.google.android.gm")
+                "play" -> packageManager.getLaunchIntentForPackage("com.android.vending")
+                "home" -> {
+                    val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                    home.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    startActivity(home)
+                    speak("به صفحه اصلی برگشتی.")
+                    return true
+                }
                 else -> packageManager.getLaunchIntentForPackage(target)
                     ?: run {
                         speak("این برنامه روی گوشی نصب نیست.")
@@ -163,6 +202,22 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
             speak("نتوانستم برنامه درخواستی را باز کنم.")
         }
         return true
+    }
+
+    private fun findInstalledApp(spokenName: String): String? {
+        if (spokenName.isBlank()) return null
+        val normalized = spokenName.replace("ی", "ي").replace("ک", "ك").trim()
+        return try {
+            @Suppress("DEPRECATION")
+            packageManager.queryIntentActivities(
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
+            ).firstOrNull { info ->
+                val label = info.loadLabel(packageManager).toString()
+                    .replace("ی", "ي").replace("ک", "ك")
+                label.contains(normalized, ignoreCase = true) ||
+                    normalized.contains(label, ignoreCase = true)
+            }?.activityInfo?.packageName
+        } catch (_: Exception) { null }
     }
 
     private fun askAiInBackground(userText: String) {
