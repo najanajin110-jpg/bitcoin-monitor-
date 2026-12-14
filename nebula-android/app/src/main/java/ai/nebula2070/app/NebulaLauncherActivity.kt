@@ -93,7 +93,8 @@ private fun NebulaLauncher() {
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             when (selectedTab) {
                 "برنامه‌ها" -> AppDrawer(installedApps, searchText, { searchText = it }) { openInstalledApp(context, it) }
-                "ابزارها" -> ToolsScreen { launchAction(context, it) }
+                "ابزارها" -> ToolsScreen { if (it == "weather") selectedTab = "هواشناسی" else launchAction(context, it) }
+                "هواشناسی" -> NebulaWeatherScreen()
                 "تقویم" -> CalendarScreen(now)
                 "تنظیمات" -> SettingsScreen(
                     onHomeSettings = { openHomeSettings(context) },
@@ -168,13 +169,13 @@ private fun HomeScreen(
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GlassPanel(Modifier.weight(1f)) {
+            GlassPanel(Modifier.weight(1f).clickable { onOpenTools() }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.WbSunny, null, tint = Color(0xFFFFC95C), modifier = Modifier.size(27.dp))
                     Spacer(Modifier.width(8.dp))
                     Column {
                         Text("آب‌وهوا", color = white, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text("برای نمایش زنده، اتصال هواشناسی لازم است", color = muted, fontSize = 9.sp)
+                        Text("برای مشاهده پیش‌بینی زنده لمس کن", color = muted, fontSize = 9.sp)
                     }
                 }
             }
@@ -398,6 +399,7 @@ private fun AppDrawer(apps: List<LauncherApp>, query: String, onQuery: (String) 
 @Composable
 private fun ToolsScreen(onLaunch: (String) -> Unit) {
     val tools = listOf(
+        LauncherApp("آب‌وهوای زنده", Icons.Filled.WbSunny, "weather"),
         LauncherApp("ترجمه", Icons.Filled.Translate, "translate"),
         LauncherApp("جستجوی وب", Icons.Filled.Search, "search"),
         LauncherApp("ماشین‌حساب", Icons.Filled.Calculate, "calculator"),
@@ -497,6 +499,7 @@ private fun BottomNavigation(selected: String, onSelect: (String) -> Unit) {
         NavItem("خانه", Icons.Filled.Home, selected == "خانه") { onSelect("خانه") }
         NavItem("برنامه‌ها", Icons.Filled.Apps, selected == "برنامه‌ها") { onSelect("برنامه‌ها") }
         NavItem("ابزارها", Icons.Filled.Tune, selected == "ابزارها") { onSelect("ابزارها") }
+        NavItem("هوا", Icons.Filled.WbSunny, selected == "هواشناسی") { onSelect("هواشناسی") }
         NavItem("تقویم", Icons.Filled.CalendarMonth, selected == "تقویم") { onSelect("تقویم") }
         NavItem("تنظیمات", Icons.Filled.Settings, selected == "تنظیمات") { onSelect("تنظیمات") }
     }
