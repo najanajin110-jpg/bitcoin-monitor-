@@ -298,8 +298,9 @@ private fun AssistantOrb(onClick: () -> Unit) {
                         drawCircle(cyan.copy(alpha = .65f), 2.2f, Offset(x, y))
                     }
                 }
-                Icon(Icons.Filled.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(48.dp))
+                // The holographic face is the focal point; keep it unobstructed.
             }
+            Text("NEBULA • CORE 2070", color = cyan, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
             Text("سلام! من نبولا هستم", color = white, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Text("برای صحبت و اجرای فرمان‌ها لمس کن", color = muted, fontSize = 12.sp)
             Spacer(Modifier.height(8.dp))
