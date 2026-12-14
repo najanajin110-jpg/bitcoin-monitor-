@@ -199,7 +199,7 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
             val intent = when (target) {
                 "clock" -> Intent("android.intent.action.SHOW_ALARMS")
                 "settings" -> Intent(android.provider.Settings.ACTION_SETTINGS)
-                "tts_settings" -> Intent(TextToSpeech.Engine.ACTION_TTS_SETTINGS)
+                "tts_settings" -> Intent("com.android.settings.TTS_SETTINGS")
                 "wifi" -> Intent(android.provider.Settings.ACTION_WIFI_SETTINGS)
                 "camera" -> Intent("android.media.action.IMAGE_CAPTURE")
                 "messages" -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MESSAGING)
