@@ -16,14 +16,13 @@
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
-    <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="NEBULA AI 2070">
-        <activity android:name=".MainActivity" android:exported="true">
+    <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="NEBULA OS 2070">
+        <activity android:name=".MainActivity" android:exported="true" android:label="NEBULA AI 2070" />
+        <activity android:name=".NebulaLauncherActivity" android:exported="true" android:label="NEBULA OS 2070">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-        </activity>
-        <activity android:name=".NebulaLauncherActivity" android:exported="true" android:label="NEBULA OS 2070">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.HOME"/>
