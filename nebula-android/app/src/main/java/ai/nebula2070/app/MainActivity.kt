@@ -50,6 +50,16 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var pendingDialName: String? = null
+    private var pendingCallNumber: String? = null
+    private var pendingCallName: String? = null
+    private val callPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        val number = pendingCallNumber
+        val name = pendingCallName
+        pendingCallNumber = null
+        pendingCallName = null
+        if (ok && !number.isNullOrBlank()) placeCallNow(number, name.orEmpty())
+        else if (!ok) heard = "برای تماس مستقیم باید مجوز تماس را در گوشی تأیید کنی."
+    }
     private val smsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) readLatestSms() else heard = "برای خواندن پیامک‌ها باید اجازه دسترسی به پیامک‌ها را بدهی."
     }
@@ -125,9 +135,30 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
                 heard = "مخاطبی با این نام یا شماره ثبت‌شده پیدا نکردم: $name"
                 return
             }
-            startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number))))
-            heard = "شماره $name را در شماره‌گیر آماده کردم. برای برقراری تماس، خودت دکمه تماس را بزن."
+            requestDirectCall(number, name)
         } catch (_: Exception) { heard = "نتوانستم شماره مخاطب را باز کنم." }
+    }
+
+    private fun requestDirectCall(number: String, name: String) {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) {
+            placeCallNow(number, name)
+        } else {
+            pendingCallNumber = number
+            pendingCallName = name
+            callPermission.launch(Manifest.permission.CALL_PHONE)
+        }
+    }
+
+    private fun placeCallNow(number: String, name: String) {
+        try {
+            val intent = Intent(Intent.ACTION_CALL, Uri.fromParts("tel", number, null))
+            startActivity(intent)
+            heard = "در حال برقراری تماس با $name هستم."
+        } catch (_: SecurityException) {
+            heard = "مجوز تماس مستقیم فعال نیست. از تنظیمات برنامه، اجازه تماس را بده."
+        } catch (_: Exception) {
+            heard = "برقراری تماس با $name ممکن نشد."
+        }
     }
 
     private fun requestSmsRead() {
