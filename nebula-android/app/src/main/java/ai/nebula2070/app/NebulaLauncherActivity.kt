@@ -168,21 +168,59 @@ private fun HomeScreen(
 
         AssistantOrb(onOpenAssistant)
 
-        var taskMeeting by remember { mutableStateOf(prefs.getBoolean("task_meeting", false)) }
-        var taskCall by remember { mutableStateOf(prefs.getBoolean("task_call", false)) }
+        val tasks = remember {
+            mutableStateListOf<String>().apply {
+                val saved = prefs.getStringSet("home_tasks", null)
+                if (saved == null) {
+                    add("جلسه کاری ساعت ۹")
+                    add("تماس با دوستان")
+                } else addAll(saved)
+            }
+        }
+        val completedTasks = remember {
+            mutableStateListOf<String>().apply { addAll(prefs.getStringSet("completed_home_tasks", emptySet()) ?: emptySet()) }
+        }
+        var newTask by remember { mutableStateOf("") }
         GlassPanel(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("کارهای امروز", color = white, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text("برنامه روزانه", color = cyan, fontSize = 10.sp)
+                    Text("${completedTasks.size.coerceAtMost(tasks.size)} از ${tasks.size} انجام‌شده", color = cyan, fontSize = 10.sp)
+                }
+                tasks.toList().forEach { task ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = completedTasks.contains(task),
+                            onCheckedChange = { checked ->
+                                if (checked && !completedTasks.contains(task)) completedTasks.add(task)
+                                if (!checked) completedTasks.remove(task)
+                                prefs.edit().putStringSet("completed_home_tasks", completedTasks.toSet()).apply()
+                            },
+                            colors = CheckboxDefaults.colors(checkedColor = cyan, uncheckedColor = muted)
+                        )
+                        Text(task, color = if (completedTasks.contains(task)) muted else white, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        IconButton(onClick = {
+                            tasks.remove(task)
+                            completedTasks.remove(task)
+                            prefs.edit().putStringSet("home_tasks", tasks.toSet()).putStringSet("completed_home_tasks", completedTasks.toSet()).apply()
+                        }) { Icon(Icons.Filled.Close, "حذف کار", tint = muted, modifier = Modifier.size(18.dp)) }
+                    }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = taskMeeting, onCheckedChange = { taskMeeting = it; prefs.edit().putBoolean("task_meeting", it).apply() }, colors = CheckboxDefaults.colors(checkedColor = cyan, uncheckedColor = muted))
-                    Text("جلسه کاری ساعت ۹", color = white, fontSize = 12.sp)
-                }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = taskCall, onCheckedChange = { taskCall = it; prefs.edit().putBoolean("task_call", it).apply() }, colors = CheckboxDefaults.colors(checkedColor = cyan, uncheckedColor = muted))
-                    Text("تماس با دوستان", color = white, fontSize = 12.sp)
+                    OutlinedTextField(
+                        value = newTask, onValueChange = { newTask = it },
+                        modifier = Modifier.weight(1f), singleLine = true,
+                        placeholder = { Text("افزودن کار جدید...", color = muted, fontSize = 12.sp) },
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = white, unfocusedTextColor = white, focusedBorderColor = cyan, unfocusedBorderColor = Color(0xFF405B91), cursorColor = cyan)
+                    )
+                    IconButton(onClick = {
+                        val item = newTask.trim()
+                        if (item.isNotEmpty() && !tasks.contains(item)) {
+                            tasks.add(item)
+                            prefs.edit().putStringSet("home_tasks", tasks.toSet()).apply()
+                            newTask = ""
+                        }
+                    }) { Icon(Icons.Filled.AddCircle, "افزودن کار", tint = cyan, modifier = Modifier.size(28.dp)) }
                 }
             }
         }
