@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -32,27 +34,33 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import java.text.DateFormat
+import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.random.Random
 
-private val nebulaBg = Color(0xFF05091D)
-private val nebulaPanel = Color(0xD9162450)
-private val nebulaCyan = Color(0xFF62EFFF)
-private val nebulaPurple = Color(0xFF9B72FF)
-private val nebulaWhite = Color(0xFFF3F6FF)
+private val bg = Color(0xFF030817)
+private val panel = Color(0xE6102450)
+private val cyan = Color(0xFF58E9FF)
+private val purple = Color(0xFF9B69FF)
+private val white = Color(0xFFF4F7FF)
+private val muted = Color(0xFFB7C9ED)
 
 class NebulaLauncherActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(5, 9, 29)
-        window.navigationBarColor = android.graphics.Color.rgb(5, 9, 29)
+        window.statusBarColor = android.graphics.Color.rgb(3, 8, 23)
+        window.navigationBarColor = android.graphics.Color.rgb(3, 8, 23)
         setContent { NebulaLauncher() }
     }
 }
 
-private data class LauncherApp(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val action: String = "", val packageName: String? = null)
+private data class LauncherApp(
+    val title: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val action: String = "",
+    val packageName: String? = null
+)
 
 @Composable
 private fun NebulaLauncher() {
@@ -67,179 +75,285 @@ private fun NebulaLauncher() {
             delay(1000)
         }
     }
-    val apps = listOf(
+    val shortcuts = listOf(
         LauncherApp("تماس", Icons.Filled.Call, "dial"),
         LauncherApp("پیام‌ها", Icons.Filled.Message, "messages"),
+        LauncherApp("اینترنت", Icons.Filled.Language, "browser"),
+        LauncherApp("نقشه‌ها", Icons.Filled.Map, "maps"),
         LauncherApp("دوربین", Icons.Filled.CameraAlt, "camera"),
         LauncherApp("گالری", Icons.Filled.PhotoLibrary, "gallery"),
-        LauncherApp("مرورگر", Icons.Filled.Language, "browser"),
         LauncherApp("تقویم", Icons.Filled.CalendarMonth, "calendar"),
-        LauncherApp("یادداشت", Icons.Filled.StickyNote2, "notes"),
+        LauncherApp("یادداشت‌ها", Icons.Filled.StickyNote2, "notes")
+    )
+
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF061638), bg, Color(0xFF10072A))))) {
+        StarField(Modifier.fillMaxSize())
+        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+            when (selectedTab) {
+                "برنامه‌ها" -> AppDrawer(installedApps, searchText, { searchText = it }) { openInstalledApp(context, it) }
+                "ابزارها" -> ToolsScreen { launchAction(context, it) }
+                "تقویم" -> CalendarScreen(now)
+                "تنظیمات" -> SettingsScreen(
+                    onHomeSettings = { openHomeSettings(context) },
+                    onSystemSettings = { context.startActivity(Intent(Settings.ACTION_SETTINGS)) },
+                    onAppInfo = { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))) }
+                )
+                "دستیار" -> AssistantScreen { context.startActivity(Intent(context, MainActivity::class.java)) }
+                else -> HomeScreen(now, shortcuts, onOpenAssistant = { context.startActivity(Intent(context, MainActivity::class.java)) }, onOpenApps = { selectedTab = "برنامه‌ها" }, onOpenTools = { selectedTab = "ابزارها" }, onLaunch = { launchAction(context, it) })
+            }
+            BottomNavigation(selectedTab) { selectedTab = it }
+        }
+    }
+}
+
+@Composable
+private fun HomeScreen(
+    now: Long,
+    shortcuts: List<LauncherApp>,
+    onOpenAssistant: () -> Unit,
+    onOpenApps: () -> Unit,
+    onOpenTools: () -> Unit,
+    onLaunch: (String) -> Unit
+) {
+    val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(now))
+    val date = SimpleDateFormat("EEEE، d MMMM", Locale("fa", "IR")).format(Date(now))
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(13.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Column {
+                Text(time, color = white, fontSize = 34.sp, fontWeight = FontWeight.Light)
+                Text(date, color = muted, fontSize = 12.sp)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text("NEBULA AI", color = cyan, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                Text("منشی هوشمند ۲۰۷۰", color = muted, fontSize = 11.sp)
+            }
+        }
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            GlassPanel(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.WbSunny, null, tint = Color(0xFFFFC95C), modifier = Modifier.size(27.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Column {
+                        Text("آب‌وهوا", color = white, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("برای اطلاعات زنده", color = muted, fontSize = 10.sp)
+                    }
+                }
+            }
+            GlassPanel(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.BatteryChargingFull, null, tint = cyan, modifier = Modifier.size(27.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Column {
+                        Text("وضعیت دستگاه", color = white, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("Galaxy A22 5G", color = muted, fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+
+        AssistantOrb(onOpenAssistant)
+        GlassPanel(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth()) {
+                Text("دسترسی سریع", color = white, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(11.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
+                    shortcuts.take(4).forEach { app -> ShortcutIcon(app) { onLaunch(app.action) } }
+                }
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
+                    shortcuts.drop(4).forEach { app -> ShortcutIcon(app) { onLaunch(app.action) } }
+                }
+            }
+        }
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            GlassPanel(Modifier.weight(1f).clickable { onOpenTools() }) {
+                Column {
+                    Icon(Icons.Filled.AutoAwesome, null, tint = purple, modifier = Modifier.size(25.dp))
+                    Text("ابزارهای هوشمند", color = white, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("ترجمه، جستجو و ابزارها", color = muted, fontSize = 10.sp)
+                }
+            }
+            GlassPanel(Modifier.weight(1f).clickable { onOpenApps() }) {
+                Column {
+                    Icon(Icons.Filled.Apps, null, tint = cyan, modifier = Modifier.size(25.dp))
+                    Text("همه برنامه‌ها", color = white, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("فهرست برنامه‌های گوشی", color = muted, fontSize = 10.sp)
+                }
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun AssistantOrb(onClick: () -> Unit) {
+    GlassPanel(Modifier.fillMaxWidth().clickable { onClick() }) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(148.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val c = Offset(size.width / 2, size.height / 2)
+                    drawCircle(Brush.radialGradient(listOf(Color(0xCC1B8BFF), Color(0x667C42FF), Color.Transparent)), size.minDimension * .48f, c)
+                    drawCircle(cyan.copy(alpha = .85f), size.minDimension * .34f, c, style = Stroke(3f))
+                    drawCircle(purple.copy(alpha = .9f), size.minDimension * .43f, c, style = Stroke(2f))
+                    drawCircle(Color.White.copy(alpha = .8f), size.minDimension * .25f, c, style = Stroke(1.5f))
+                    repeat(28) { i ->
+                        val angle = i * (Math.PI * 2 / 28)
+                        val x = c.x + kotlin.math.cos(angle).toFloat() * size.minDimension * .38f
+                        val y = c.y + kotlin.math.sin(angle).toFloat() * size.minDimension * .38f
+                        drawCircle(cyan.copy(alpha = .65f), 2.2f, Offset(x, y))
+                    }
+                }
+                Icon(Icons.Filled.AutoAwesome, null, tint = Color.White, modifier = Modifier.size(48.dp))
+            }
+            Text("سلام! من نبولا هستم", color = white, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("برای صحبت و اجرای فرمان‌ها لمس کن", color = muted, fontSize = 12.sp)
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.GraphicEq, null, tint = cyan, modifier = Modifier.size(28.dp))
+                Text("  شروع مکالمه صوتی  ", color = cyan, fontWeight = FontWeight.SemiBold)
+                Icon(Icons.Filled.Mic, null, tint = purple, modifier = Modifier.size(25.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppDrawer(apps: List<LauncherApp>, query: String, onQuery: (String) -> Unit, onOpen: (String) -> Unit) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp)) {
+        Text("برنامه‌های گوشی", color = cyan, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Text("برنامه‌ای را برای بازکردن انتخاب کن", color = muted, fontSize = 12.sp)
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = query, onValueChange = onQuery, modifier = Modifier.fillMaxWidth(),
+            singleLine = true, placeholder = { Text("جستجوی برنامه...", color = muted) },
+            leadingIcon = { Icon(Icons.Filled.Search, null, tint = cyan) },
+            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = white, unfocusedTextColor = white, focusedBorderColor = cyan, unfocusedBorderColor = Color(0xFF405B91))
+        )
+        Spacer(Modifier.height(12.dp))
+        val filtered = apps.filter { query.isBlank() || it.title.contains(query, true) }
+        LazyVerticalGrid(columns = GridCells.Fixed(4), modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(filtered) { app -> ShortcutIcon(app) { app.packageName?.let(onOpen) } }
+        }
+    }
+}
+
+@Composable
+private fun ToolsScreen(onLaunch: (String) -> Unit) {
+    val tools = listOf(
+        LauncherApp("ترجمه", Icons.Filled.Translate, "translate"),
+        LauncherApp("جستجوی وب", Icons.Filled.Search, "search"),
+        LauncherApp("ماشین‌حساب", Icons.Filled.Calculate, "calculator"),
+        LauncherApp("تقویم", Icons.Filled.CalendarMonth, "calendar"),
+        LauncherApp("یادداشت‌ها", Icons.Filled.StickyNote2, "notes"),
         LauncherApp("تنظیمات", Icons.Filled.Settings, "settings"),
+        LauncherApp("نقشه‌ها", Icons.Filled.Map, "maps"),
+        LauncherApp("دوربین", Icons.Filled.CameraAlt, "camera"),
         LauncherApp("فروشگاه", Icons.Filled.Shop, "store")
     )
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Text("ابزارهای هوشمند", color = cyan, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Text("میان‌برهای کاربردی دستگاه", color = muted, fontSize = 12.sp)
+        Spacer(Modifier.height(16.dp))
+        LazyVerticalGrid(columns = GridCells.Fixed(3), modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(tools) { ShortcutIcon(it) { onLaunch(it.action) } }
+        }
+    }
+}
 
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF07112E), nebulaBg, Color(0xFF100B2B))))) {
-        StarField(Modifier.fillMaxSize())
-        Column(
-            Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Column {
-                    Text("NEBULA", color = nebulaCyan, fontSize = 27.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp)
-                    Text("OS 2070  •  دستیار هوشمند", color = Color(0xFFB8C7E8), fontSize = 12.sp)
-                }
-                Surface(shape = CircleShape, color = nebulaPanel, onClick = {
-                    try { context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) } catch (_: Exception) {}
-                }) {
-                    Icon(Icons.Filled.Settings, contentDescription = "تنظیمات لانچر", tint = nebulaCyan, modifier = Modifier.padding(12.dp))
-                }
-            }
-
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column {
-                    Text(java.text.SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(now)), color = Color.White, fontSize = 46.sp, fontWeight = FontWeight.Light)
-                    Text(DateFormat.getDateInstance(DateFormat.FULL, Locale("fa", "IR")).format(Date(now)), color = Color(0xFFC5D2F0), fontSize = 13.sp)
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Icon(Icons.Filled.Public, contentDescription = null, tint = nebulaCyan, modifier = Modifier.size(42.dp))
-                    Text("NEBULA", color = nebulaCyan, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text("آینده در دستان توست", color = Color(0xFFB8C7E8), fontSize = 10.sp)
-                }
-            }
-
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                GlassCard(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.WbSunny, contentDescription = null, tint = Color(0xFFFFD36A), modifier = Modifier.size(30.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Column {
-                            Text("آب‌وهوا", color = nebulaWhite, fontWeight = FontWeight.SemiBold)
-                            Text("برای مشاهده آنلاین", color = Color(0xFFB8C7E8), fontSize = 10.sp)
-                        }
-                    }
-                }
-                GlassCard(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.BatteryChargingFull, contentDescription = null, tint = nebulaCyan, modifier = Modifier.size(30.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Column {
-                            Text("وضعیت دستگاه", color = nebulaWhite, fontWeight = FontWeight.SemiBold)
-                            Text("Galaxy A22 5G", color = Color(0xFFB8C7E8), fontSize = 10.sp)
-                        }
-                    }
-                }
-            }
-
-            OutlinedTextField(
-                value = searchText,
-                onValueChange = { searchText = it },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                placeholder = { Text("جستجو در گوشی یا وب...", color = Color(0xFFB8C7E8)) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "جستجو", tint = nebulaCyan) },
-                trailingIcon = {
-                    IconButton(onClick = { launchAction(context, "search", searchText) }) {
-                        Icon(Icons.Filled.ArrowForward, contentDescription = "شروع جستجو", tint = nebulaCyan)
-                    }
-                },
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                    focusedBorderColor = nebulaCyan, unfocusedBorderColor = Color(0xFF3E5A9C),
-                    cursorColor = nebulaCyan
-                ),
-                shape = RoundedCornerShape(22.dp)
-            )
-
-            GlassCard(Modifier.fillMaxWidth().clickable {
-                context.startActivity(Intent(context, MainActivity::class.java))
-            }) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.size(54.dp).clip(CircleShape).background(Brush.radialGradient(listOf(nebulaCyan, nebulaPurple, Color(0xFF1B1D64)))), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.Mic, contentDescription = null, tint = Color.White, modifier = Modifier.size(30.dp))
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text("دستیار هوشمند نبولا", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text("برای مکالمه فارسی و فرمان صوتی لمس کن", color = Color(0xFFBDCAEA), fontSize = 11.sp)
-                    }
-                    Icon(Icons.Filled.GraphicEq, contentDescription = null, tint = nebulaCyan, modifier = Modifier.size(28.dp))
-                }
-            }
-
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(if (selectedTab == "برنامه‌ها") "برنامه‌های سریع" else "دسترسی سریع", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text("همه", color = nebulaCyan, modifier = Modifier.clickable { selectedTab = "برنامه‌ها" })
-            }
-
-            val visibleApps = if (selectedTab == "برنامه‌ها") {
-                installedApps.filter { searchText.isBlank() || it.title.contains(searchText, ignoreCase = true) }
-            } else apps
-
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                items(visibleApps) { app ->
-                    AppTile(app) {
-                        if (app.packageName != null) openInstalledApp(context, app.packageName)
-                        else launchAction(context, app.action)
-                    }
-                }
-            }
-
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp))
-                    .background(Brush.horizontalGradient(listOf(Color(0xDD122653), Color(0xDD22154D), Color(0xDD122653))))
-                    .padding(vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                DockItem("خانه", Icons.Filled.Home, selectedTab == "خانه") { selectedTab = "خانه" }
-                DockItem("برنامه‌ها", Icons.Filled.Apps, selectedTab == "برنامه‌ها") { selectedTab = "برنامه‌ها" }
-                DockItem("دستیار", Icons.Filled.AutoAwesome, false) { context.startActivity(Intent(context, MainActivity::class.java)) }
-                DockItem("تنظیمات", Icons.Filled.Settings, false) {
-                    try { context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) } catch (_: Exception) {}
-                }
+@Composable
+private fun CalendarScreen(now: Long) {
+    val month = SimpleDateFormat("MMMM yyyy", Locale("fa", "IR")).format(Date(now))
+    Column(Modifier.fillMaxSize().padding(18.dp)) {
+        Text("تقویم", color = cyan, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(14.dp))
+        GlassPanel(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth()) {
+                Text(month, color = white, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(10.dp))
+                Text(SimpleDateFormat("EEEE، d MMMM yyyy", Locale("fa", "IR")).format(Date(now)), color = cyan, fontSize = 16.sp)
+                Spacer(Modifier.height(14.dp))
+                Text("برای افزودن رویداد یا یادآور، تقویم دستگاه را باز کن.", color = muted, fontSize = 13.sp)
             }
         }
     }
 }
 
 @Composable
-private fun GlassCard(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    Row(
-        modifier.clip(RoundedCornerShape(20.dp))
-            .background(Brush.linearGradient(listOf(Color(0xDD172D5E), Color(0xC8141B42), Color(0xDD1D174A))))
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        content = content
-    )
-}
-
-@Composable
-private fun AppTile(app: LauncherApp, onClick: () -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xDD193D77), Color(0xDD171A49))))
-            .clickable(onClick = onClick).padding(vertical = 13.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(7.dp)
-    ) {
-        Box(Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(Brush.linearGradient(listOf(nebulaCyan, Color(0xFF2454A8), nebulaPurple))), contentAlignment = Alignment.Center) {
-            Icon(app.icon, contentDescription = app.title, tint = Color.White, modifier = Modifier.size(27.dp))
-        }
-        Text(app.title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+private fun AssistantScreen(onOpen: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        AssistantOrb(onOpen)
+        Spacer(Modifier.height(12.dp))
+        Text("دستیار نبولا", color = white, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        Text("مکالمه و امکانات دستیار در برنامه اصلی", color = muted, fontSize = 12.sp)
+        Spacer(Modifier.height(12.dp))
+        Button(onClick = onOpen, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF174C9B))) { Text("بازکردن دستیار") }
     }
 }
 
 @Composable
-private fun DockItem(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, selected: Boolean, onClick: () -> Unit) {
-    Column(Modifier.clickable(onClick = onClick).padding(horizontal = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(icon, contentDescription = label, tint = if (selected) nebulaCyan else Color(0xFFB6C5EA), modifier = Modifier.size(24.dp))
-        Text(label, color = if (selected) nebulaCyan else Color(0xFFB6C5EA), fontSize = 10.sp)
+private fun SettingsScreen(onHomeSettings: () -> Unit, onSystemSettings: () -> Unit, onAppInfo: () -> Unit) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("تنظیمات پیشرفته", color = cyan, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        SettingRow("انتخاب لانچر پیش‌فرض", "تغییر برنامه صفحه اصلی اندروید", Icons.Filled.Home, onHomeSettings)
+        SettingRow("تنظیمات سیستم", "تنظیمات گوشی سامسونگ", Icons.Filled.Settings, onSystemSettings)
+        SettingRow("اطلاعات NEBULA", "مجوزها و جزئیات برنامه", Icons.Filled.Info, onAppInfo)
+        GlassPanel(Modifier.fillMaxWidth()) {
+            Text("صفحه قفل و نوار وضعیت اصلی اندروید تحت کنترل سیستم باقی می‌مانند.", color = muted, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun SettingRow(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+    GlassPanel(Modifier.fillMaxWidth().clickable { onClick() }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = cyan, modifier = Modifier.size(28.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, color = white, fontWeight = FontWeight.Bold)
+                Text(subtitle, color = muted, fontSize = 11.sp)
+            }
+            Icon(Icons.Filled.ChevronRight, null, tint = purple)
+        }
+    }
+}
+
+@Composable
+private fun ShortcutIcon(app: LauncherApp, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).clickable { onClick() }.padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.size(52.dp).clip(RoundedCornerShape(17.dp)).background(Brush.linearGradient(listOf(Color(0xFF087FC5), Color(0xFF283B9B), Color(0xFF7C3DC3)))), contentAlignment = Alignment.Center) {
+            Icon(app.icon, app.title, tint = Color.White, modifier = Modifier.size(27.dp))
+        }
+        Text(app.title, color = white, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 1)
+    }
+}
+
+@Composable
+private fun GlassPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(Color(0xE51B3B79), Color(0xE5101A42), Color(0xE52A145A)))).padding(14.dp), content = content)
+}
+
+@Composable
+private fun BottomNavigation(selected: String, onSelect: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).clip(RoundedCornerShape(25.dp)).background(Color(0xE8101C43)).padding(vertical = 9.dp), horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
+        NavItem("خانه", Icons.Filled.Home, selected == "خانه") { onSelect("خانه") }
+        NavItem("برنامه‌ها", Icons.Filled.Apps, selected == "برنامه‌ها") { onSelect("برنامه‌ها") }
+        NavItem("ابزارها", Icons.Filled.Tune, selected == "ابزارها") { onSelect("ابزارها") }
+        NavItem("تقویم", Icons.Filled.CalendarMonth, selected == "تقویم") { onSelect("تقویم") }
+        NavItem("تنظیمات", Icons.Filled.Settings, selected == "تنظیمات") { onSelect("تنظیمات") }
+    }
+}
+
+@Composable
+private fun NavItem(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, selected: Boolean, onClick: () -> Unit) {
+    Column(Modifier.clickable { onClick() }.padding(horizontal = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(icon, null, tint = if (selected) cyan else muted, modifier = Modifier.size(23.dp))
+        Text(label, color = if (selected) cyan else muted, fontSize = 9.sp)
     }
 }
 
@@ -247,46 +361,41 @@ private fun DockItem(label: String, icon: androidx.compose.ui.graphics.vector.Im
 private fun StarField(modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val random = Random(2070)
-        repeat(90) {
+        repeat(105) {
             val x = random.nextFloat() * size.width
             val y = random.nextFloat() * size.height
-            val radius = random.nextFloat() * 1.7f + 0.3f
-            drawCircle(Color(0xFF9ACBFF).copy(alpha = random.nextFloat() * 0.45f + 0.15f), radius, Offset(x, y))
+            drawCircle(Color(0xFF9ACBFF).copy(alpha = random.nextFloat() * .5f + .1f), random.nextFloat() * 1.8f + .3f, Offset(x, y))
         }
-        drawCircle(Brush.radialGradient(listOf(Color(0x554C72FF), Color.Transparent), center = Offset(size.width * 0.82f, size.height * 0.27f), radius = size.width * 0.28f), size.width * 0.28f, Offset(size.width * 0.82f, size.height * 0.27f))
-        drawCircle(Color(0x886B8DFF), size.width * 0.16f, Offset(size.width * 0.82f, size.height * 0.27f), style = Stroke(width = 1.5f))
-        drawCircle(Color(0x557F5DFF), size.width * 0.19f, Offset(size.width * 0.82f, size.height * 0.27f), style = Stroke(width = 2f))
+        drawCircle(Brush.radialGradient(listOf(Color(0x664C72FF), Color.Transparent), center = Offset(size.width * .82f, size.height * .25f), radius = size.width * .34f), size.width * .34f, Offset(size.width * .82f, size.height * .25f))
+        drawCircle(purple.copy(alpha = .35f), size.width * .18f, Offset(size.width * .15f, size.height * .72f), style = Stroke(2f))
     }
 }
 
 @Suppress("DEPRECATION")
 private fun loadLaunchableApps(context: android.content.Context): List<LauncherApp> {
-    val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-    return context.packageManager.queryIntentActivities(launcherIntent, 0)
-        .mapNotNull { info ->
-            val packageName = info.activityInfo?.packageName ?: return@mapNotNull null
-            val label = info.loadLabel(context.packageManager)?.toString()?.takeIf { it.isNotBlank() } ?: packageName
-            LauncherApp(label, Icons.Filled.Apps, packageName = packageName)
-        }
-        .distinctBy { it.packageName }
-        .sortedBy { it.title.lowercase(Locale.getDefault()) }
+    val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+    return context.packageManager.queryIntentActivities(intent, 0).mapNotNull { info ->
+        val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+        val label = info.loadLabel(context.packageManager)?.toString()?.takeIf { it.isNotBlank() } ?: pkg
+        LauncherApp(label, Icons.Filled.Apps, packageName = pkg)
+    }.distinctBy { it.packageName }.sortedBy { it.title.lowercase(Locale.getDefault()) }
 }
 
 private fun openInstalledApp(context: android.content.Context, packageName: String) {
     try {
-        val launchIntent = context.packageManager.getLaunchIntentForPackage(packageName)
-        if (launchIntent != null) {
-            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            context.startActivity(launchIntent)
-        } else {
-            android.widget.Toast.makeText(context, "برای این برنامه صفحهٔ اجرا پیدا نشد.", android.widget.Toast.LENGTH_SHORT).show()
-        }
+        val intent = context.packageManager.getLaunchIntentForPackage(packageName)
+        if (intent != null) context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (_: Exception) {
         android.widget.Toast.makeText(context, "بازکردن برنامه ممکن نشد.", android.widget.Toast.LENGTH_SHORT).show()
     }
 }
 
-private fun launchAction(context: android.content.Context, action: String, query: String = "") {
+private fun openHomeSettings(context: android.content.Context) {
+    try { context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
+    catch (_: Exception) { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
+}
+
+private fun launchAction(context: android.content.Context, action: String) {
     try {
         val intent = when (action) {
             "dial" -> Intent(Intent.ACTION_DIAL)
@@ -295,15 +404,16 @@ private fun launchAction(context: android.content.Context, action: String, query
             "gallery" -> Intent(Intent.ACTION_GET_CONTENT).setType("image/*")
             "calendar" -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR)
             "settings" -> Intent(Settings.ACTION_SETTINGS)
-            "browser" -> Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com"))
-            "search" -> Intent(Intent.ACTION_WEB_SEARCH).putExtra("query", query.ifBlank { " " })
+            "browser", "search" -> Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com"))
+            "maps" -> Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q="))
+            "translate" -> Intent(Intent.ACTION_VIEW, Uri.parse("https://translate.google.com"))
+            "calculator" -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALCULATOR)
             "notes" -> Intent(context, MainActivity::class.java)
             "store" -> Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=ai.nebula2070.app"))
             else -> return
         }
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(intent)
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (_: Exception) {
-        try { context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+        android.widget.Toast.makeText(context, "برنامهٔ مرتبط در دسترس نیست.", android.widget.Toast.LENGTH_SHORT).show()
     }
 }
