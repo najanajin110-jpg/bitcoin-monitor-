@@ -101,7 +101,10 @@ private fun NebulaLauncher() {
                     onAppInfo = { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))) }
                 )
                 "دستیار" -> AssistantScreen { context.startActivity(Intent(context, MainActivity::class.java)) }
-                else -> HomeScreen(now, shortcuts, onOpenAssistant = { context.startActivity(Intent(context, MainActivity::class.java)) }, onOpenApps = { selectedTab = "برنامه‌ها" }, onOpenTools = { selectedTab = "ابزارها" }, onLaunch = { launchAction(context, it) })
+                else -> HomeScreen(now, shortcuts, onOpenAssistant = { context.startActivity(Intent(context, MainActivity::class.java)) }, onOpenApps = { selectedTab = "برنامه‌ها" }, onOpenTools = { selectedTab = "ابزارها" }, onLaunch = { launchAction(context, it) }, onSearch = { query ->
+            val url = "https://www.google.com/search?q=" + Uri.encode(query)
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        })
             }
             BottomNavigation(selectedTab) { selectedTab = it }
         }
@@ -115,9 +118,11 @@ private fun HomeScreen(
     onOpenAssistant: () -> Unit,
     onOpenApps: () -> Unit,
     onOpenTools: () -> Unit,
-    onLaunch: (String) -> Unit
+    onLaunch: (String) -> Unit,
+    onSearch: (String) -> Unit
 ) {
     val context = LocalContext.current
+    var homeSearch by remember { mutableStateOf("") }
     val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(now))
     val date = SimpleDateFormat("EEEE، d MMMM", Locale("fa", "IR")).format(Date(now))
     val prefs = remember(context) { context.getSharedPreferences("nebula_home", android.content.Context.MODE_PRIVATE) }
@@ -140,6 +145,25 @@ private fun HomeScreen(
             Column(horizontalAlignment = Alignment.End) {
                 Text("NEBULA AI", color = cyan, fontSize = 21.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
                 Text("منشی هوشمند ۲۰۷۰", color = muted, fontSize = 11.sp)
+            }
+        }
+
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = homeSearch,
+                onValueChange = { homeSearch = it },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                placeholder = { Text("جستجو در وب یا پرسیدن سؤال...", color = muted, fontSize = 12.sp) },
+                leadingIcon = { Icon(Icons.Filled.Search, null, tint = cyan) },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = white, unfocusedTextColor = white,
+                    focusedBorderColor = cyan, unfocusedBorderColor = Color(0xFF405B91),
+                    cursorColor = cyan
+                )
+            )
+            IconButton(onClick = { if (homeSearch.isNotBlank()) onSearch(homeSearch.trim()) }) {
+                Icon(Icons.Filled.ArrowForward, "جستجو", tint = cyan, modifier = Modifier.size(27.dp))
             }
         }
 
