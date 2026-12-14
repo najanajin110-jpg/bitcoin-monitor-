@@ -47,7 +47,7 @@ jobs:
 
           Install the APK, open the app, and grant microphone/notification permissions
           only if you choose to enable the optional wake phrase listener.
-          The listener uses Android SpeechRecognizer and may need internet and battery.
+          The listener uses Android SpeechRecognizer, requires microphone permission, and may need internet and battery. Wake phrase and command can be spoken together or separately.
           This is a debug build; it has not been device-tested or signed for Play Store.
           EOF
           cd release && zip -qr NEBULA-AI-2070-BUNDLE.zip NEBULA-AI-2070
