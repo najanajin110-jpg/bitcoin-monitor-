@@ -1,6 +1,8 @@
 package ai.nebula2070.app
 
 import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -117,6 +119,14 @@ private fun HomeScreen(
 ) {
     val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(now))
     val date = SimpleDateFormat("EEEE، d MMMM", Locale("fa", "IR")).format(Date(now))
+    val prefs = remember { context.getSharedPreferences("nebula_home", android.content.Context.MODE_PRIVATE) }
+    var quickNote by remember { mutableStateOf(prefs.getString("quick_note", "") ?: "") }
+    val battery = remember(context) {
+        val status = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = status?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = status?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        if (level >= 0 && scale > 0) (level * 100 / scale) else -1
+    }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)
@@ -139,7 +149,7 @@ private fun HomeScreen(
                     Spacer(Modifier.width(8.dp))
                     Column {
                         Text("آب‌وهوا", color = white, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text("برای اطلاعات زنده", color = muted, fontSize = 10.sp)
+                        Text("وضعیت آب‌وهوا: تنظیم نشده", color = muted, fontSize = 10.sp)
                     }
                 }
             }
@@ -149,7 +159,7 @@ private fun HomeScreen(
                     Spacer(Modifier.width(8.dp))
                     Column {
                         Text("وضعیت دستگاه", color = white, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        Text("Galaxy A22 5G", color = muted, fontSize = 10.sp)
+                        Text(if (battery >= 0) "باتری: $battery٪" else "اطلاعات باتری در دسترس نیست", color = muted, fontSize = 10.sp)
                     }
                 }
             }
@@ -190,8 +200,36 @@ private fun HomeScreen(
                     Icon(Icons.Filled.BatteryChargingFull, null, tint = Color(0xFF55F2B2), modifier = Modifier.size(25.dp))
                     Text("وضعیت سیستم", color = white, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Text("Galaxy A22 5G", color = muted, fontSize = 10.sp)
-                    Text("اتصال و باتری دستگاه", color = muted, fontSize = 10.sp)
+                    Text(if (battery >= 0) "شارژ فعلی: $battery٪" else "وضعیت باتری نامشخص", color = muted, fontSize = 10.sp)
                 }
+            }
+        }
+
+        GlassPanel(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.EditNote, null, tint = cyan, modifier = Modifier.size(24.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("یادداشت سریع", color = white, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = quickNote,
+                    onValueChange = {
+                        quickNote = it
+                        prefs.edit().putString("quick_note", it).apply()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("اینجا یادداشتت را بنویس...", color = muted) },
+                    minLines = 2,
+                    maxLines = 4,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = white, unfocusedTextColor = white,
+                        focusedBorderColor = cyan, unfocusedBorderColor = Color(0xFF405B91),
+                        cursorColor = cyan
+                    )
+                )
+                Text("ذخیره خودکار روی همین دستگاه", color = muted, fontSize = 10.sp)
             }
         }
 
