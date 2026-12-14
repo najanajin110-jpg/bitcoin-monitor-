@@ -20,20 +20,18 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
       - name: Install Android SDK packages
         run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
-      - name: Install Gradle
-        run: |
-          wget -q https://services.gradle.org/distributions/gradle-8.9-bin.zip -O /tmp/gradle.zip
-          unzip -q /tmp/gradle.zip -d /tmp
-          echo '/tmp/gradle-8.9/bin' >> $GITHUB_PATH
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
       - name: Build debug APK
         working-directory: nebula-android
-        run: gradle --no-daemon --stacktrace --console=plain assembleDebug
+        run: gradle --no-daemon --stacktrace --console=plain --max-workers=2 assembleDebug
       - name: Verify APK
-        run: test -s nebula-android/app/build/outputs/apk/debug/app-debug.apk
+        run: |
+          test -s nebula-android/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh nebula-android/app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: NEBULA-AI-2070-debug-apk
