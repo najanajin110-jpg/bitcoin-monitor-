@@ -3,6 +3,8 @@ package ai.nebula2070.app
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.ContactsContract
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
@@ -44,6 +46,14 @@ private val violet = Color(0xFF9B80FF)
 class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private var heard by mutableStateOf("")
     private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private var pendingDialName: String? = null
+    private val contactsPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        val name = pendingDialName
+        pendingDialName = null
+        if (ok && !name.isNullOrBlank()) dialContact(name)
+        else if (!ok) heard = "برای پیدا کردن شماره مخاطب، اجازه دسترسی به مخاطبین لازم است."
+    }
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) startListening()
     }
@@ -70,15 +80,56 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
-            val result = tts?.setLanguage(Locale("fa", "IR"))
-            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                tts?.language = Locale.getDefault()
-            }
+            val engine = tts ?: return
+            val result = engine.setLanguage(Locale.forLanguageTag("fa-IR"))
+            ttsReady = result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED
+            if (ttsReady) {
+                engine.setSpeechRate(0.92f)
+                engine.setPitch(1.0f)
+            } else heard = "صدای فارسی روی گوشی نصب نیست. از تنظیمات تبدیل نوشتار به گفتار، صدای فارسی را نصب کن."
+        } else {
+            ttsReady = false
+            heard = "موتور تبدیل متن به گفتار در دسترس نیست."
         }
     }
 
     private fun say(text: String) {
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "nebula_reply")
+        val engine = tts ?: return
+        if (!ttsReady) {
+            heard = "برای شنیدن پاسخ فارسی، صدای فارسی را در تنظیمات گوشی نصب کن."
+            return
+        }
+        engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "nebula_reply")
+    }
+
+    private fun dialContact(name: String) {
+        try {
+            val uri = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_FILTER_URI, Uri.encode(name))
+            val number = contentResolver.query(uri, arrayOf(ContactsContract.Contacts._ID), null, null, null)?.use { cursor ->
+                if (!cursor.moveToFirst()) null else {
+                    val id = cursor.getString(0)
+                    contentResolver.query(
+                        ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                        arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER),
+                        "contact_id = ?", arrayOf(id), null
+                    )?.use { phones -> if (phones.moveToFirst()) phones.getString(0) else null }
+                }
+            }
+            if (number.isNullOrBlank()) {
+                heard = "مخاطبی با این نام یا شماره ثبت‌شده پیدا نکردم: $name"
+                return
+            }
+            startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number))))
+            heard = "شماره $name را در شماره‌گیر آماده کردم. برای برقراری تماس، خودت دکمه تماس را بزن."
+        } catch (_: Exception) { heard = "نتوانستم شماره مخاطب را باز کنم." }
+    }
+
+    private fun requestContactDial(name: String) {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) dialContact(name)
+        else {
+            pendingDialName = name
+            contactsPermission.launch(Manifest.permission.READ_CONTACTS)
+        }
     }
 
     private fun requestMic() {
@@ -140,7 +191,12 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
     private fun openExternal(action: String): String {
         return try {
+            if (action.startsWith("dial:")) {
+                requestContactDial(action.removePrefix("dial:").trim())
+                return "در حال پیدا کردن مخاطب..."
+            }
             val intent = when (action) {
+                "messages" -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MESSAGING)
                 "calendar" -> Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR)
                 "clock" -> Intent("android.intent.action.SHOW_ALARMS")
                 "settings" -> Intent(android.provider.Settings.ACTION_SETTINGS)
@@ -207,6 +263,14 @@ private fun NebulaApp(
             s.contains("ماشین حساب") || s.contains("حساب") -> { page = "ابزارها"; "ماشین‌حساب را باز کردم. عبارت ریاضی را وارد کن." }
             s.contains("وای فای") || s.contains("وای‌فای") -> onExternal("wifi")
             s.contains("دوربین") -> onExternal("camera")
+            (s.contains("تماس") || s.contains("زنگ")) && (s.contains("با ") || s.contains("به ")) -> {
+                val name = q.substringAfter("با ", q.substringAfter("به ", "")).trim()
+                    .removePrefix("آقای ").removePrefix("خانم ")
+                    .replace(Regex("[؟?.،!]+$"), "").trim()
+                if (name.isBlank()) "نام مخاطب را متوجه نشدم."
+                else onExternal("dial:$name")
+            }
+            s.contains("پیامک") || s.contains("اس ام اس") || s.contains("sms") -> onExternal("messages")
             s.contains("تماس") || s.contains("شماره گیری") -> onExternal("dial")
             s.contains("جستجو") || s.contains("گوگل") -> onExternal("search")
             s.contains("تقویم گوشی") -> onExternal("calendar")
