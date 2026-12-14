@@ -217,6 +217,10 @@ class NebulaWakeService : Service(), TextToSpeech.OnInitListener {
                         return true
                     }
             }
+            if (intent == null) {
+                speak("برنامهٔ موردنظر روی گوشی پیدا نشد.")
+                return true
+            }
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             startActivity(intent)
             speak("برنامه درخواستی را باز کردم.")
