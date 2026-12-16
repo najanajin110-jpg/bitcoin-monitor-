@@ -10,9 +10,12 @@ API_BASE = "https://botapi.rubika.ir/v3"
 TEHRAN = ZoneInfo("Asia/Tehran")
 
 
-def api_call(token, method, data):
+def api_call(token, method, data=None):
     url = f"{API_BASE}/{token}/{method}"
-    response = requests.post(url, json=data, timeout=30)
+    if data is None:
+        response = requests.post(url, timeout=30)
+    else:
+        response = requests.post(url, json=data, timeout=30)
     response.raise_for_status()
     payload = response.json()
     if payload.get("status") != "OK":
@@ -45,7 +48,7 @@ def main():
         raise RuntimeError("GitHub Actions secret RUBIKA_CHAT_ID is missing or empty.")
 
     # Check the token separately so a token problem is not confused with a chat ID problem.
-    api_call(token, "getMe", {})
+    api_call(token, "getMe")
     print("Rubika bot token check: OK")
 
     # Validate the destination before attempting to publish.
