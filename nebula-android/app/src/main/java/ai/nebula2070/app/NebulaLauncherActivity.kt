@@ -207,7 +207,7 @@ private fun CoinCard(coin: MarketCoin) {
 
 @Composable
 private fun Metric(label: String, value: Double?) {
-    Column(Modifier.weight(1f)) {
+    Column(Modifier.fillMaxWidth(0.5f)) {
         Text(label, color = Muted, style = MaterialTheme.typography.labelSmall)
         Text(value?.let { "$" + compactNumber(it) } ?: "—", color = Color(0xFFD8E1EF),
             style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
