@@ -1,14 +1,22 @@
-# bitcoin-monitor- / NEBULA AI 2070
+# شکارچی فرصت | Shkarchi Forsat
 
-The NEBULA AI 2070 Android prototype is in `nebula-android/`.
+اپلیکیشن اندرویدی پایش بازار رمزارز با رابط فارسی و داده‌های زنده.
 
-## Build APK
-Push to `main` or run the `Build NEBULA AI 2070 APK` workflow manually from GitHub Actions. Download `NEBULA-AI-2070-debug-apk` from the workflow run's Artifacts section.
+## امکانات فعلی
+- دریافت ۵۰ رمزارز برتر بر اساس ارزش بازار از CoinGecko API
+- نمایش قیمت، تغییر ۲۴ ساعته، ارزش بازار و حجم معاملات
+- جست‌وجو بر اساس نام یا نماد
+- به‌روزرسانی دستی و نمایش زمان آخرین دریافت
+- عدم نمایش قیمت ساختگی؛ در صورت قطع API پیام خطا نشان داده می‌شود
 
-## Features
-- Futuristic neon space-inspired Android UI
-- Home, assistant, tools, calendar, notes and settings screens
-- Persian speech recognition when supported by Android
-- Text-to-speech using installed device voices
+## ساخت APK
+پروژه اندروید در مسیر `nebula-android/` قرار دارد.
+در GitHub Actions گردش‌کار **Build Shkarchi Forsat APK** را اجرا کن یا روی شاخه `main` تغییر ارسال کن. فایل APK از بخش Artifacts قابل دریافت است.
 
-This is a prototype and is not connected to a cloud AI model. Always-on wake-word listening is not included.
+## اجرا در Android Studio
+۱. پوشه `nebula-android` را باز کن.
+۲. منتظر Gradle Sync بمان.
+۳. برنامه را روی شبیه‌ساز یا دستگاه اندرویدی اجرا کن.
+
+## منبع داده و محدودیت‌ها
+داده‌های بازار از API عمومی CoinGecko دریافت می‌شوند؛ محدودیت نرخ درخواست یا اختلال شبکه ممکن است باعث ناموفق شدن به‌روزرسانی شود. اطلاعات این برنامه صرفاً برای مشاهده و آموزش است و توصیه خرید یا فروش نیست.
