@@ -62,9 +62,10 @@ jobs:
         run: |
           mkdir -p downloads
           cp release/Raz-Niyayesh-Android.apk downloads/Raz-Niyayesh-Android.apk
+          cp raz-niyayesh-android.zip downloads/Raz-Niyayesh-Android.zip
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add downloads/Raz-Niyayesh-Android.apk
+          git add downloads/Raz-Niyayesh-Android.apk downloads/Raz-Niyayesh-Android.zip
           if git diff --cached --quiet; then
             echo "APK is already up to date"
           else
