@@ -20,3 +20,6 @@ gradle assembleDebug
 `app/build/outputs/apk/debug/app-debug.apk`
 
 در GitHub Actions نیز با هر تغییر در پوشه android روی شاخه raz-niyayesh، فایل APK به‌صورت artifact ساخته می‌شود.
+
+
+Build workflow updated to remove conflicting Kotlin JDK compatibility artifacts and package both APK and ZIP install bundle.
