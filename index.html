@@ -17,10 +17,28 @@ button,.btn{background:#20345f;color:#fff;border:1px solid var(--cyan);border-ra
 input,textarea,select{width:100%;padding:12px;margin:7px 0;border-radius:10px;background:#080f27;color:white;border:1px solid #687dbb}textarea{min-height:100px}
 small,.muted{color:#bdc9ed}.result{padding:15px;border:1px dashed var(--gold);border-radius:12px;line-height:2;margin-top:12px;overflow-wrap:anywhere;word-break:break-word;min-width:0}#requestResult{direction:rtl;unicode-bidi:plaintext}
 footer{text-align:center;padding:30px;color:#aab8df}
+
+nav details{border-bottom:1px solid #ffffff20;padding:8px;color:var(--gold)}
+nav summary{cursor:pointer;padding:8px;font-weight:bold}
+nav details a{display:block;padding:8px 18px;font-size:14px}
+.menuBtn{min-width:48px}
+.accordionSection{margin:12px 0;border:1px solid #70eaff66;border-radius:16px;background:#111a38cc;overflow:hidden}
+.accordionSection>summary{cursor:pointer;list-style:none;padding:16px 18px;color:var(--cyan);font-size:17px;font-weight:bold}
+.accordionSection>summary::-webkit-details-marker{display:none}
+.accordionSection>summary:after{content:'＋';float:left;color:var(--gold)}
+.accordionSection[open]>summary:after{content:'−'}
+.accordionSection>.card{margin:0;border:0;border-radius:0;box-shadow:none;padding:18px;background:transparent}
+.accordionSection .card h2{margin-top:0}
+.hero{padding:22px 14px}
+main{margin:18px auto}
 </style></head>
 <body>
 <header><div class="brand">✦ راز نیایش ✦</div><button class="menuBtn" onclick="document.querySelector('nav').classList.toggle('open')" aria-label="باز کردن منو">☰</button><nav>
-<a href="#admin">🔐 صندوق خصوصی مدیر</a><a href="#request">درخواست دعا</a><a href="#track">پیگیری درخواست</a><a href="#serکتاب">سرکتاب نیایش رایگان</a><a href="#tools">ابزارهای نیایش</a><a href="#daily">نیایش روزانه</a><a href="#imam">🌙 امام زمان و انتظار</a><a href="#duas">📿 دعاهای ویژه</a><a href="#quran">📖 تدبر و استخاره</a><a href="#stories">✨ حکایت‌های نقل‌شده</a><a href="#stars">⭐ شناخت و سازگاری</a><a href="#journey">🧭 مسیر رشد روزانه</a><a href="#sponsors">📣 معرفی خدمات</a><a href="#community">🌟 روایت تجربه‌ها</a><a href="#liveStats">📊 آمار و حضور آنلاین</a><a href="#prayerChannel">📿 کانال دعاهای مشکل‌گشا</a>
+<details><summary>📿 دعا و نیایش</summary><a href="#request">ثبت درخواست دعا</a><a href="#track">پیگیری درخواست</a><a href="#duas">مجموعه دعاها</a><a href="#daily">نیایش روزانه</a><a href="#imam">امام زمان و انتظار</a><a href="#tools">ذکرشمار و مکث آرام</a></details>
+<details><summary>📖 قرآن و حکایت‌ها</summary><a href="#serکتاب">سرکتاب تأملی</a><a href="#quran">راهنمای استخاره و تدبر قرآنی</a><a href="#stories">حکایت‌ها و روایت‌ها</a></details>
+<details><summary>🎲 سرگرمی و شناخت</summary><a href="#fun">اتاق سرگرمی</a><a href="#stars">هم‌ستاره و شناخت دو نفر</a><a href="#journey">مسیر هفت‌روزه و دفتر یادداشت</a></details>
+<details><summary>🌟 اجتماع و ارتباط</summary><a href="#community">ارسال تجربه‌ها</a><a href="#sponsors">تبلیغ کانال دعاهای مشکل‌گشا</a><a href="#liveStats">آمار و کاربران آنلاین</a></details>
+<details><summary>🔐 مدیریت</summary><a href="#admin">صندوق خصوصی مدیر</a></details>
 </nav></header>
 <main>
 <section class="hero"><h1>به راز نیایش خوش آمدید</h1><p>فضایی برای دعا، یاد خدا، آرامش و اندیشه؛ با حال‌وهوای سنتی و جلوه‌ای نئونی و امروزی.</p><a class="primary" href="#request">درخواست دعا</a></section>
@@ -51,10 +69,10 @@ footer{text-align:center;padding:30px;color:#aab8df}
 <div class="result"><h3>برای طلب خیر</h3><p dir="rtl">اللَّهُمَّ خِرْ لِي وَاخْتَرْ لِي.</p><p>خدایا برایم خیر مقدر کن و آنچه خیر است برایم برگزین.</p><button onclick="copyText('اللَّهُمَّ خِرْ لِي وَاخْتَرْ لِي.')">کپی دعا</button></div>
 </div></section>
 
-<section class="card" id="quran"><h2>📖 آیه‌خوانی و راهنمای تصمیم قرآنی</h2>
+<section class="card" id="quran"><h2>📖 تدبر و راهنمای استخاره قرآنی</h2>
 <p>می‌توانی برای تدبر، یک آیه و پرسشی برای فکر کردن دریافت کنی. این ابزار «استخاره شرعی» یا پیش‌گویی نیست و از آیه نتیجه قطعی بله/خیر نمی‌سازد.</p>
 <div class="result" id="quranVerse">برای دیدن یک آیه تأملی، دکمه زیر را بزن.</div><button onclick="showQuranVerse()">دریافت آیه برای تدبر</button>
-<div class="result"><h3>اگر برای تصمیمی استخاره می‌خواهی</h3><ol><li>موضوع و گزینه‌ها را دقیق و بدون عجله بنویس.</li><li>اطلاعات لازم را جمع کن و با فرد آگاه و قابل اعتماد مشورت کن.</li><li>اگر در سنت دینی خود استخاره می‌کنی، روش و شرایط آن را از عالم دینی مورد اعتماد بپرس.</li><li>نتیجه این صفحه را حکم خدا، پیش‌گویی یا تضمین آینده تلقی نکن.</li></ol></div>
+<div class="result"><h3>راهنمای استخاره با قرآن</h3><p>این سایت از روی انتخاب تصادفی آیه، جواب «خوب/بد» یا حکم الهی صادر نمی‌کند. استخاره در سنت دینی آداب و شرایطی دارد و پس از فکر و مشورت مطرح می‌شود؛ برای انجام آن از عالم دینی مورد اعتماد روش درست را بپرس.</p><ol><li>موضوع و گزینه‌ها را دقیق و بدون عجله بنویس.</li><li>اطلاعات لازم را جمع کن و با فرد آگاه و قابل اعتماد مشورت کن.</li><li>اگر در سنت دینی خود استخاره می‌کنی، روش و شرایط آن را از عالم دینی مورد اعتماد بپرس.</li><li>نتیجه این صفحه را حکم خدا، پیش‌گویی یا تضمین آینده تلقی نکن.</li></ol></div>
 </section>
 
 <section class="card" id="stories"><h2>✨ حکایت‌ها و روایت‌های مشهور درباره امام زمان</h2><p>برای مرور دوباره، دکمه زیر یکی از دو حکایت معرفی‌شده در این صفحه را برجسته می‌کند؛ این کار به معنی تأیید قطعی سند نیست.</p><button onclick="refreshMiracle()">🔄 نمایش حکایت دیگر</button><div class="result" id="miracleHighlight">یک حکایت را برای مطالعه انتخاب کن.</div>
@@ -165,5 +183,14 @@ async function adminLogout(){await db.auth.signOut();document.getElementById('ad
 async function loadAdminRequests(){const box=document.getElementById('requestsList');box.textContent='در حال دریافت…';const {data,error}=await db.from('prayer_requests').select('*').order('created_at',{ascending:false});if(error){box.textContent='دریافت درخواست‌ها ناموفق بود.';return}box.innerHTML='';const summary=document.createElement('p');summary.textContent='کل درخواست‌ها: '+(data?.length||0)+' | جدید: '+(data||[]).filter(v=>v.status==='new').length+' | در حال بررسی: '+(data||[]).filter(v=>v.status==='reviewing').length+' | پاسخ‌داده‌شده: '+(data||[]).filter(v=>v.status==='answered').length;box.append(summary);for(const x of data||[]){const card=document.createElement('article');card.className='result';const p=document.createElement('p');p.textContent='کد: '+x.tracking_code+' | '+(x.full_name||'بدون نام')+' | '+x.contact_method+' | '+x.contact_value+'\nدرخواست: '+x.request_text;const status=document.createElement('select');[['new','جدید'],['reviewing','در حال بررسی'],['answered','پاسخ داده شد']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;o.selected=x.status===v;status.append(o)});const reply=document.createElement('textarea');reply.placeholder='پاسخ مدیر برای نمایش به صاحب کد پیگیری';reply.value=x.admin_reply||'';const save=document.createElement('button');save.textContent='ذخیره وضعیت و پاسخ';save.onclick=async()=>{const replyText=reply.value.trim();const {error}=await db.from('prayer_requests').update({status:replyText?'answered':status.value,admin_reply:replyText||null,updated_at:new Date().toISOString()}).eq('id',x.id);alert(error?'ذخیره انجام نشد.':'پاسخ ذخیره شد و در پیگیری با کد نمایش داده می‌شود.');if(!error)loadAdminRequests()};const del=document.createElement('button');del.textContent='حذف درخواست';del.onclick=async()=>{if(confirm('درخواست و اطلاعات تماس آن حذف شود؟')){const {error}=await db.from('prayer_requests').delete().eq('id',x.id);if(error)alert('حذف انجام نشد.');else loadAdminRequests()}};card.append(p,status,reply,save,del);box.append(card)}if(!data?.length)box.textContent='هنوز درخواستی ثبت نشده است.'}
 async function loadServices(){const box=document.getElementById('servicesList');box.textContent='در حال دریافت…';const {data,error}=await db.from('services').select('*').order('sort_order');if(error){box.textContent='مدیریت خدمات در دسترس نیست.';return}box.innerHTML='';for(const x of data||[]){const row=document.createElement('div');row.className='result';const p=document.createElement('p');p.textContent=x.title+' — '+x.description+' ('+(x.is_active?'فعال':'غیرفعال')+')';const toggle=document.createElement('button');toggle.textContent=x.is_active?'غیرفعال‌کردن':'فعال‌کردن';toggle.onclick=async()=>{await db.from('services').update({is_active:!x.is_active}).eq('id',x.id);loadServices()};const del=document.createElement('button');del.textContent='حذف';del.onclick=async()=>{if(confirm('این خدمت حذف شود؟')){await db.from('services').delete().eq('id',x.id);loadServices()}};row.append(p,toggle,del);box.append(row)}}
 async function addService(e){e.preventDefault();const {error}=await db.from('services').insert({title:document.getElementById('serviceTitle').value.trim(),description:document.getElementById('serviceDescription').value.trim()});if(error){alert('افزودن خدمت انجام نشد.');return}e.target.reset();loadServices()}
-document.addEventListener('DOMContentLoaded',()=>{loadPublicStories();recordRazVisit();sendRazHeartbeat();setInterval(sendRazHeartbeat,60000);refreshDua();refreshMiracle();newRiddle();newFunChallenge();pickActivity()});
+function setupAccordionSections(){
+ document.querySelectorAll('main>section.card').forEach(section=>{
+  const details=document.createElement('details');details.className='accordionSection';
+  const summary=document.createElement('summary');summary.textContent=section.querySelector('h2')?.textContent||'بخش سایت';
+  section.parentNode.insertBefore(details,section);details.append(summary,section);
+ });
+ function openHashSection(){const id=decodeURIComponent(location.hash.slice(1));if(!id)return;const target=document.getElementById(id);const wrap=target?.closest('.accordionSection');if(wrap){wrap.open=true;setTimeout(()=>target.scrollIntoView({behavior:'smooth',block:'start'}),60)}}
+ window.addEventListener('hashchange',openHashSection);openHashSection();
+}
+document.addEventListener('DOMContentLoaded',()=>{setupAccordionSections();loadPublicStories();recordRazVisit();sendRazHeartbeat();setInterval(sendRazHeartbeat,60000);refreshDua();refreshMiracle();newRiddle();newFunChallenge();pickActivity()});
 </script></body></html>
