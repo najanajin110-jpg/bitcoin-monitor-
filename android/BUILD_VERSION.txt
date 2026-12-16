@@ -1,0 +1,3 @@
+Raz Niyayesh Android build channel: public GitHub Pages APK download
+Package: com.razniyayesh.app
+Minimum Android: 6.0
