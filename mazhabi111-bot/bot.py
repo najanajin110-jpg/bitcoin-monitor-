@@ -10,6 +10,18 @@ API_BASE = "https://botapi.rubika.ir/v3"
 TEHRAN = ZoneInfo("Asia/Tehran")
 
 
+def api_call(token, method, data):
+    url = f"{API_BASE}/{token}/{method}"
+    response = requests.post(url, json=data, timeout=30)
+    response.raise_for_status()
+    payload = response.json()
+    if payload.get("status") != "OK":
+        status = payload.get("status", "UNKNOWN")
+        detail = payload.get("status_det") or payload.get("dev_message") or ""
+        raise RuntimeError(f"Rubika {method} failed: {status} {detail}".strip())
+    return payload.get("data", {})
+
+
 def load_posts():
     path = Path(__file__).with_name("content.json")
     with path.open(encoding="utf-8") as file:
@@ -20,17 +32,8 @@ def load_posts():
 
 
 def send_message(token, chat_id, text):
-    url = f"{API_BASE}/{token}/sendMessage"
-    response = requests.post(
-        url,
-        json={"chat_id": chat_id, "text": text},
-        timeout=30,
-    )
-    response.raise_for_status()
-    payload = response.json()
-    if payload.get("status") != "OK":
-        raise RuntimeError(f"Rubika API returned an error: {payload}")
-    return payload.get("data", {}).get("message_id")
+    data = api_call(token, "sendMessage", {"chat_id": chat_id, "text": text})
+    return data.get("message_id")
 
 
 def main():
@@ -40,6 +43,14 @@ def main():
         raise RuntimeError("GitHub Actions secret RUBIKA_TOKEN is missing or empty.")
     if not chat_id:
         raise RuntimeError("GitHub Actions secret RUBIKA_CHAT_ID is missing or empty.")
+
+    # Check the token separately so a token problem is not confused with a chat ID problem.
+    api_call(token, "getMe", {})
+    print("Rubika bot token check: OK")
+
+    # Validate the destination before attempting to publish.
+    api_call(token, "getChat", {"chat_id": chat_id})
+    print("Rubika channel/chat ID check: OK")
 
     now = datetime.now(TEHRAN)
     slot = max(0, min(3, (now.hour - 8) // 4))
