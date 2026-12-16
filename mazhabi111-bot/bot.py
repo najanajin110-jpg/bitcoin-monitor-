@@ -36,8 +36,10 @@ def send_message(token, chat_id, text):
 def main():
     token = os.environ.get("RUBIKA_TOKEN", "").strip()
     chat_id = os.environ.get("RUBIKA_CHAT_ID", "").strip()
-    if not token or not chat_id:
-        raise RuntimeError("Set RUBIKA_TOKEN and RUBIKA_CHAT_ID as GitHub Actions secrets.")
+    if not token:
+        raise RuntimeError("GitHub Actions secret RUBIKA_TOKEN is missing or empty.")
+    if not chat_id:
+        raise RuntimeError("GitHub Actions secret RUBIKA_CHAT_ID is missing or empty.")
 
     now = datetime.now(TEHRAN)
     slot = max(0, min(3, (now.hour - 8) // 4))
