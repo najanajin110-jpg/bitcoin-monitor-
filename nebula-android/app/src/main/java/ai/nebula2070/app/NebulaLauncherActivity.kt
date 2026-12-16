@@ -117,7 +117,7 @@ private fun ShkarchiScreen() {
                 )
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("نظره کلی بازار", color = Color.White, fontWeight = FontWeight.Bold,
+                    Text("نگاه کلی بازار", color = Color.White, fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                     TextButton(onClick = { refresh() }, enabled = !loading) {
                         Icon(Icons.Default.Refresh, contentDescription = null, tint = Mint)
