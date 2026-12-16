@@ -40,7 +40,7 @@ def main():
         raise RuntimeError("Set RUBIKA_TOKEN and RUBIKA_CHAT_ID as GitHub Actions secrets.")
 
     now = datetime.now(TEHRAN)
-    slot = now.hour // 4
+    slot = max(0, min(3, (now.hour - 8) // 4))
     posts = load_posts()
     day_index = now.timetuple().tm_yday - 1
     post = posts[(day_index * 4 + slot) % len(posts)]
