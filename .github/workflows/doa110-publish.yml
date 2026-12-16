@@ -1,0 +1,28 @@
+name: Publish devotional posts to Doa110 channel
+
+on:
+  schedule:
+    - cron: "30 16 * * 1,3,6"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: ${{ vars.DOA110_PUBLISH_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r mazhabi111-bot/requirements.txt
+      - name: Publish one devotional post
+        env:
+          DOA110_TOKEN: ${{ secrets.DOA110_TOKEN }}
+          DOA110_CHAT_ID: ${{ secrets.DOA110_CHAT_ID }}
+        run: python doa110-bot/bot.py
