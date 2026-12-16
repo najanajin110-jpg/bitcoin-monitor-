@@ -1,0 +1,24 @@
+name: Diagnose Doa110 Rubika updates
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install requests
+        run: pip install requests
+      - name: Read update metadata only
+        env:
+          DOA110_TOKEN: ${{ secrets.DOA110_TOKEN }}
+        run: python doa110-bot/diagnose_updates.py
