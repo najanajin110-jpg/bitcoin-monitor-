@@ -48,6 +48,16 @@ jobs:
           cd release
           zip -9 ../raz-niyayesh-android.zip Raz-Niyayesh-Android.apk INSTALL.txt
 
+      - name: Upload install ZIP and APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: raz-niyayesh-android-install
+          path: |
+            raz-niyayesh-android.zip
+            release/Raz-Niyayesh-Android.apk
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Publish APK to GitHub Pages
         run: |
           mkdir -p downloads
@@ -59,15 +69,6 @@ jobs:
             echo "APK is already up to date"
           else
             git commit -m "Publish latest Raz Niyayesh Android APK"
+            git pull --rebase origin raz-niyayesh
             git push origin HEAD:raz-niyayesh
           fi
-
-      - name: Upload install ZIP and APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: raz-niyayesh-android-install
-          path: |
-            raz-niyayesh-android.zip
-            release/Raz-Niyayesh-Android.apk
-          if-no-files-found: error
-          retention-days: 14
