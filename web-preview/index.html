@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080d18">
+<title>شکارچی فرصت | پایش بازار رمزارز</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#111a2a;--panel2:#172338;--line:#26354b;--mint:#55e6b1;--muted:#91a0b8;--red:#ff7185;--text:#f4f7fb}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% -15%,#173c3b 0,transparent 36%),var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;min-height:100vh}.wrap{width:min(1120px,calc(100% - 32px));margin:auto;padding:34px 0 28px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:25px}h1{font-size:clamp(25px,4vw,36px);margin:0 0 8px;letter-spacing:-1px}.sub{color:var(--muted);font-size:14px}.live{border:1px solid #28644f;background:#103027;color:var(--mint);padding:9px 14px;border-radius:999px;font-size:12px;font-weight:bold;white-space:nowrap}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-bottom:16px}.tile,.toolbar,.tablebox{background:linear-gradient(145deg,#131e30,#0f1726);border:1px solid var(--line);border-radius:18px}.tile{padding:18px}.tile small{display:block;color:var(--muted);margin-bottom:10px}.tile strong{font-size:23px;color:var(--mint);font-variant-numeric:tabular-nums}.toolbar{padding:13px;display:flex;gap:10px;margin-bottom:14px}.search{flex:1;min-width:0;background:#0b1321;border:1px solid var(--line);border-radius:12px;padding:13px 15px;color:var(--text);font:inherit;outline:none}.search:focus{border-color:var(--mint)}button{border:0;border-radius:12px;background:var(--mint);color:#06130f;padding:0 18px;font:inherit;font-weight:bold;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.tablebox{overflow:hidden}.tablehead{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid var(--line)}h2{font-size:17px;margin:0}.updated{font-size:12px;color:var(--muted)}.tablewrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:680px}th,td{text-align:right;padding:15px 20px;border-bottom:1px solid #202d40;font-size:13px}th{color:var(--muted);font-weight:normal;background:#0d1625}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#162238}.coin{display:flex;align-items:center;gap:11px}.coinicon{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--panel2);color:var(--mint);font-weight:bold;font-size:11px}.coinname{font-weight:bold}.symbol{color:var(--muted);font-size:11px;margin-top:4px}.num{font-variant-numeric:tabular-nums;white-space:nowrap}.positive{color:var(--mint)}.negative,.error{color:var(--red)}.state{padding:35px 18px;text-align:center;color:var(--muted);line-height:2}.foot{color:var(--muted);font-size:11px;line-height:1.9;margin:15px 3px}.spinner{display:inline-block;width:15px;height:15px;border:2px solid #52736a;border-top-color:var(--mint);border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-left:7px}@keyframes spin{to{transform:rotate(360deg)}}@media(max-width:680px){.wrap{width:min(100% - 20px,1120px);padding-top:23px}.grid{grid-template-columns:1fr 1fr}.tile:last-child{grid-column:1/-1}.tile strong{font-size:19px}.top{align-items:flex-start}.toolbar{flex-direction:column}.toolbar button{min-height:44px}.tablehead{align-items:flex-start;gap:8px;flex-direction:column}}
+</style></head>
+<body><main class="wrap">
+<header class="top"><div><h1>شکارچی فرصت</h1><div class="sub">پایشگر داده‌های بازار رمزارز · نمای زنده و آموزشی</div></div><div class="live">● اتصال دادهٔ بازار</div></header>
+<section class="grid" aria-label="خلاصه بازار"><article class="tile"><small>دارایی‌های دریافت‌شده</small><strong id="assetCount">—</strong></article><article class="tile"><small>میانگین تغییر ۲۴ ساعتهٔ فهرست</small><strong id="averageChange">—</strong></article><article class="tile"><small>آخرین به‌روزرسانی</small><strong id="updatedAt">—</strong></article></section>
+<section class="toolbar"><input id="search" class="search" type="search" placeholder="جست‌وجوی نام یا نماد رمزارز…" aria-label="جست‌وجوی رمزارز"><button id="refresh" type="button">به‌روزرسانی داده‌ها</button></section>
+<section class="tablebox"><div class="tablehead"><h2>رمزارزهای برتر بر اساس ارزش بازار</h2><span class="updated" id="status">در انتظار دریافت داده…</span></div><div class="tablewrap"><table><thead><tr><th>دارایی</th><th>قیمت (USD)</th><th>تغییر ۲۴ ساعت</th><th>ارزش بازار</th><th>حجم ۲۴ ساعت</th></tr></thead><tbody id="coins"><tr><td colspan="5" class="state">در حال دریافت اطلاعات از CoinGecko…</td></tr></tbody></table></div></section>
+<p class="foot">منبع داده: CoinGecko API. داده‌ها ممکن است با تأخیر یا محدودیت درخواست مواجه شوند. در صورت خطای شبکه، قیمت ساختگی نمایش داده نمی‌شود. این صفحه صرفاً برای مشاهده و آموزش است و توصیهٔ خرید یا فروش ارائه نمی‌کند.</p>
+</main>
+<script>
+(() => {
+const API="https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=30&page=1&sparkline=false&price_change_percentage=24h";
+const $=id=>document.getElementById(id);let assets=[],loading=false;
+const money=v=>v==null||!Number.isFinite(Number(v))?"—":new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:Number(v)<1?6:2}).format(Number(v));
+const compact=v=>v==null||!Number.isFinite(Number(v))?"—":new Intl.NumberFormat("en-US",{notation:"compact",maximumFractionDigits:2}).format(Number(v));
+const percent=v=>v==null||!Number.isFinite(Number(v))?"—":(Number(v)>0?"+":"")+Number(v).toFixed(2)+"%";
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function render(){
+const term=$("search").value.trim().toLowerCase(),rows=assets.filter(c=>c.name.toLowerCase().includes(term)||c.symbol.toLowerCase().includes(term));
+$("coins").innerHTML="";
+if(!rows.length){$("coins").innerHTML='<tr><td colspan="5" class="state">'+(assets.length?"موردی مطابق جست‌وجو پیدا نشد.":"هنوز داده‌ای دریافت نشده است.")+'</td></tr>';return;}
+for(const c of rows){
+const change=c.price_change_percentage_24h,cls=change==null?"":Number(change)>=0?"positive":"negative",tr=document.createElement("tr");
+const cell=(html,klass)=>{const el=document.createElement("td");el.className=klass||"";el.innerHTML=html;return el;};
+tr.appendChild(cell('<div class="coin"><div class="coinicon">'+escapeHtml(c.symbol.slice(0,3).toUpperCase())+'</div><div><div class="coinname">'+escapeHtml(c.name)+'</div><div class="symbol">'+escapeHtml(c.symbol.toUpperCase())+'</div></div></div>'));
+tr.appendChild(cell(money(c.current_price),"num"));tr.appendChild(cell(percent(change),"num "+cls));tr.appendChild(cell("$"+compact(c.market_cap),"num"));tr.appendChild(cell("$"+compact(c.total_volume),"num"));$("coins").appendChild(tr);
+}}
+async function refresh(){
+if(loading)return;loading=true;$("refresh").disabled=true;$("refresh").innerHTML='<span class="spinner"></span>در حال دریافت';$("status").textContent="در حال دریافت دادهٔ تازه…";
+if(!assets.length)$("coins").innerHTML='<tr><td colspan="5" class="state"><span class="spinner"></span>در حال اتصال به منبع داده…</td></tr>';
+try{
+const response=await fetch(API,{headers:{accept:"application/json"},cache:"no-store"});
+if(!response.ok)throw new Error("پاسخ سرویس "+response.status+" بود. ممکن است محدودیت درخواست فعال شده باشد.");
+const data=await response.json();if(!Array.isArray(data)||!data.length)throw new Error("دادهٔ معتبری از سرویس دریافت نشد.");
+assets=data;$("assetCount").textContent=data.length;
+const changes=data.map(x=>x.price_change_percentage_24h).filter(x=>x!=null&&Number.isFinite(Number(x)));
+$("averageChange").textContent=changes.length?percent(changes.reduce((a,b)=>a+Number(b),0)/changes.length):"—";
+$("updatedAt").textContent=new Intl.DateTimeFormat("fa-IR",{hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(new Date());
+$("status").textContent="داده‌ها با موفقیت دریافت شدند";render();
+}catch(error){$("status").innerHTML='<span class="error">'+escapeHtml(error.message||"خطا در دریافت داده‌ها")+'</span>';if(!assets.length)$("coins").innerHTML='<tr><td colspan="5" class="state error">'+escapeHtml(error.message||"اتصال برقرار نشد")+'<br>اتصال اینترنت را بررسی و دوباره تلاش کنید.</td></tr>';}
+finally{loading=false;$("refresh").disabled=false;$("refresh").textContent="به‌روزرسانی داده‌ها";}
+}
+$("search").addEventListener("input",render);$("refresh").addEventListener("click",refresh);refresh();setInterval(()=>{if(!document.hidden)refresh();},60000);
+})();
+</script></body></html>
