@@ -20,7 +20,7 @@ footer{text-align:center;padding:30px;color:#aab8df}
 </style></head>
 <body>
 <header><div class="brand">✦ راز نیایش ✦</div><button class="menuBtn" onclick="document.querySelector('nav').classList.toggle('open')" aria-label="باز کردن منو">☰</button><nav>
-<a href="#admin">🔐 صندوق خصوصی مدیر</a><a href="#request">درخواست دعا</a><a href="#track">پیگیری درخواست</a><a href="#serکتاب">سرکتاب نیایش رایگان</a><a href="#tools">ابزارهای نیایش</a><a href="#daily">نیایش روزانه</a>
+<a href="#admin">🔐 صندوق خصوصی مدیر</a><a href="#request">درخواست دعا</a><a href="#track">پیگیری درخواست</a><a href="#serکتاب">سرکتاب نیایش رایگان</a><a href="#tools">ابزارهای نیایش</a><a href="#daily">نیایش روزانه</a><a href="#imam">🌙 امام زمان و انتظار</a><a href="#duas">📿 دعاهای ویژه</a><a href="#quran">📖 تدبر و استخاره</a><a href="#stories">✨ حکایت‌های نقل‌شده</a><a href="#stars">⭐ شناخت و سازگاری</a><a href="#journey">🧭 مسیر رشد روزانه</a><a href="#sponsors">📣 معرفی خدمات</a>
 </nav></header>
 <main>
 <section class="hero"><h1>به راز نیایش خوش آمدید</h1><p>فضایی برای دعا، یاد خدا، آرامش و اندیشه؛ با حال‌وهوای سنتی و جلوه‌ای نئونی و امروزی.</p><a class="primary" href="#request">درخواست دعا</a></section>
@@ -33,6 +33,56 @@ footer{text-align:center;padding:30px;color:#aab8df}
 <div><h3>مکث آرام</h3><p>یک دقیقه برای تنفس آرام و توجه به لحظه</p><span class="count" id="timer">۶۰</span><button onclick="startPause()">شروع مکث</button><button onclick="stopPause()">توقف</button></div>
 </div></section>
 <section class="card" id="daily"><h2>✧ نیایش روزانه</h2><p>«أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ»</p><p>آگاه باشید که با یاد خدا دل‌ها آرام می‌گیرد. (رعد، ۲۸)</p></section>
+
+<section class="card" id="imam"><h2>🌙 پیوند معنوی با امام زمان عجل‌الله‌تعالی‌فرجه</h2>
+<p>در فرهنگ شیعه، انتظار فقط چشم‌به‌راهی نیست؛ تلاش برای زندگی عادلانه‌تر، مهربان‌تر و آگاهانه‌تر است. هیچ‌کس با انجام یک عمل خاص، زمان ظهور یا دیدار را تضمین نمی‌کند.</p>
+<div class="grid">
+<div class="result"><h3>کارهای کوچک برای امروز</h3><ul><li>راست‌گویی و امانت‌داری در کارهای روزمره</li><li>کمک بی‌منت به یک نفر</li><li>یادگیری یک موضوع مفید و درست</li><li>دوری از آزار، تمسخر و قضاوت عجولانه</li><li>خواندن دعا برای فرج و اصلاح خود</li></ul></div>
+<div class="result"><h3>دعای کوتاه برای فرج</h3><p dir="rtl">اللَّهُمَّ عَجِّلْ لِوَلِيِّكَ الْفَرَجَ، وَاجْعَلْنَا مِنْ أَنْصَارِهِ وَأَعْوَانِهِ.</p><p>خدایا فرج ولیّ خود را نزدیک گردان و ما را از یاران و یاوران او قرار بده.</p><button onclick="copyText('اللَّهُمَّ عَجِّلْ لِوَلِيِّكَ الْفَرَجَ، وَاجْعَلْنَا مِنْ أَنْصَارِهِ وَأَعْوَانِهِ.')">کپی دعا</button></div>
+</div>
+<p class="muted">برای آشنایی بیشتر: <a target="_blank" rel="noopener" href="https://shiastudies.com/fa/نگاهی-به-زندگانی-امام-مهدی-عجل-الله-تعالی/">نگاهی به زندگانی امام مهدی</a> · <a target="_blank" rel="noopener" href="https://shiastudies.com/fa/آداب-انتظار-اخلاق-منتظر/">آداب انتظار و اخلاق منتظر</a></p>
+</section>
+
+<section class="card" id="duas"><h2>📿 مجموعه دعاهای ویژه</h2><p>این بخش برای خواندن و آشنایی است؛ دعا جایگزین تلاش، درمان، مشورت یا کمک گرفتن از افراد قابل اعتماد نیست.</p>
+<div class="grid">
+<div class="result"><h3>دعای فرج</h3><p dir="rtl">اللَّهُمَّ عَظُمَ الْبَلَاءُ، وَبَرِحَ الْخَفَاءُ، وَانْكَشَفَ الْغِطَاءُ، وَانْقَطَعَ الرَّجَاءُ، وَضَاقَتِ الْأَرْضُ، وَمُنِعَتِ السَّمَاءُ، وَأَنْتَ الْمُسْتَعَانُ، وَإِلَيْكَ الْمُشْتَكَى، وَعَلَيْكَ الْمُعَوَّلُ فِي الشِّدَّةِ وَالرَّخَاءِ.</p><button onclick="copyText('اللَّهُمَّ عَظُمَ الْبَلَاءُ، وَبَرِحَ الْخَفَاءُ، وَانْكَشَفَ الْغِطَاءُ، وَانْقَطَعَ الرَّجَاءُ، وَضَاقَتِ الْأَرْضُ، وَمُنِعَتِ السَّمَاءُ، وَأَنْتَ الْمُسْتَعَانُ، وَإِلَيْكَ الْمُشْتَكَى، وَعَلَيْكَ الْمُعَوَّلُ فِي الشِّدَّةِ وَالرَّخَاءِ.')">کپی متن عربی</button></div>
+<div class="result"><h3>دعای سلامتی امام زمان</h3><p dir="rtl">اللَّهُمَّ كُنْ لِوَلِيِّكَ الْحُجَّةِ بْنِ الْحَسَنِ، صَلَوَاتُكَ عَلَيْهِ وَعَلَى آبَائِهِ، فِي هذِهِ السَّاعَةِ وَفِي كُلِّ سَاعَةٍ، وَلِيًّا وَحَافِظًا وَقَائِدًا وَنَاصِرًا وَدَلِيلًا وَعَيْنًا.</p><button onclick="copyText('اللَّهُمَّ كُنْ لِوَلِيِّكَ الْحُجَّةِ بْنِ الْحَسَنِ، صَلَوَاتُكَ عَلَيْهِ وَعَلَى آبَائِهِ، فِي هذِهِ السَّاعَةِ وَفِي كُلِّ سَاعَةٍ، وَلِيًّا وَحَافِظًا وَقَائِدًا وَنَاصِرًا وَدَلِيلًا وَعَيْنًا.')">کپی متن عربی</button></div>
+<div class="result"><h3>برای آرامش دل</h3><p dir="rtl">رَبِّ اشْرَحْ لِي صَدْرِي، وَيَسِّرْ لِي أَمْرِي.</p><p>پروردگارا، سینه‌ام را گشاده کن و کارم را آسان گردان. (طه، ۲۵ و ۲۶)</p><button onclick="copyText('رَبِّ اشْرَحْ لِي صَدْرِي، وَيَسِّرْ لِي أَمْرِي.')">کپی دعا</button></div>
+<div class="result"><h3>برای طلب خیر</h3><p dir="rtl">اللَّهُمَّ خِرْ لِي وَاخْتَرْ لِي.</p><p>خدایا برایم خیر مقدر کن و آنچه خیر است برایم برگزین.</p><button onclick="copyText('اللَّهُمَّ خِرْ لِي وَاخْتَرْ لِي.')">کپی دعا</button></div>
+</div></section>
+
+<section class="card" id="quran"><h2>📖 آیه‌خوانی و راهنمای تصمیم قرآنی</h2>
+<p>می‌توانی برای تدبر، یک آیه و پرسشی برای فکر کردن دریافت کنی. این ابزار «استخاره شرعی» یا پیش‌گویی نیست و از آیه نتیجه قطعی بله/خیر نمی‌سازد.</p>
+<div class="result" id="quranVerse">برای دیدن یک آیه تأملی، دکمه زیر را بزن.</div><button onclick="showQuranVerse()">دریافت آیه برای تدبر</button>
+<div class="result"><h3>اگر برای تصمیمی استخاره می‌خواهی</h3><ol><li>موضوع و گزینه‌ها را دقیق و بدون عجله بنویس.</li><li>اطلاعات لازم را جمع کن و با فرد آگاه و قابل اعتماد مشورت کن.</li><li>اگر در سنت دینی خود استخاره می‌کنی، روش و شرایط آن را از عالم دینی مورد اعتماد بپرس.</li><li>نتیجه این صفحه را حکم خدا، پیش‌گویی یا تضمین آینده تلقی نکن.</li></ol></div>
+</section>
+
+<section class="card" id="stories"><h2>✨ حکایت‌ها و روایت‌های مشهور درباره امام زمان</h2>
+<p>برخی کتاب‌ها و وب‌سایت‌های مذهبی حکایت‌هایی از تشرف یا کرامت نقل می‌کنند. این نقل‌ها را باید با نام منبع و میزان اعتبارشان خواند؛ نقل یک داستان به‌تنهایی اثبات تاریخی قطعی نیست و نباید از آن حکم دینی یا وعده نتیجه ساخت.</p>
+<div class="grid">
+<div class="result"><h3>حکایت حسن بن مثله جمکرانی</h3><p>در نقل مشهور مربوط به مسجد جمکران، ماجرایی درباره دیدار و سفارش ساخت مسجد روایت شده است. این داستان در سنت نقل‌های مربوط به مسجد جمکران جایگاه شناخته‌شده‌ای دارد؛ ارزیابی سند آن نیازمند مطالعه منبع و دیدگاه پژوهشگران است.</p><a target="_blank" rel="noopener" href="https://tasharrof.org/">مطالعه مجموعه حکایت‌های تشرف</a></div>
+<div class="result"><h3>حکایت حاج علی بغدادی</h3><p>این حکایت در برخی آثار مذهبی، از جمله نقل‌های مربوط به تشرف، بازگو شده است. بهتر است متن اصلی و ارجاع کتابی آن بررسی شود و از بازگویی جزئیات تأییدنشده به‌عنوان واقعیت قطعی پرهیز شود.</p><a target="_blank" rel="noopener" href="https://shiastudies.com/fa/معیارهای-درستی-داستان-های-دیدار-با-امام-زمان/">معیارهای بررسی حکایت‌ها</a></div>
+</div>
+<p class="muted">یادآوری: کرامت و داستان معنوی، جایگزین عقل، قرآن، اخلاق و بررسی سند نیست.</p>
+</section>
+
+<section class="card" id="stars"><h2>⭐ شناخت و سازگاری در رابطه‌ها</h2>
+<p>تطبیق ستاره‌ها یا تاریخ تولد، روش علمیِ قابل اتکایی برای تعیین سازگاری دو نفر یا پیش‌بینی آینده رابطه نیست. به‌جای آن، این پرسش‌ها می‌توانند گفت‌وگوی سالم‌تری بسازند:</p>
+<div class="result"><ul><li>آیا به مرزها و نظر یکدیگر احترام می‌گذاریم؟</li><li>آیا هنگام اختلاف، بدون توهین گفت‌وگو می‌کنیم؟</li><li>آیا ارزش‌ها و هدف‌های مهممان را می‌شناسیم؟</li><li>آیا هر دو احساس امنیت، احترام و آزادی انتخاب داریم؟</li></ul></div>
+<p>سازگاری را از رفتار واقعی، احترام و گفت‌وگو بشناس؛ نه از ستاره‌شناسی یا یک آزمون آنلاین.</p></section>
+
+<section class="card" id="journey"><h2>🧭 مسیر ۷ روزه آرامش و رشد</h2><p>هر روز یک کار کوچک انتخاب کن؛ لازم نیست همه را یک‌باره انجام دهی.</p>
+<div id="dailyTasks" class="result"></div><button onclick="nextTask()">نمایش تمرین بعدی</button><button onclick="markTaskDone()">انجام شد ✓</button><div id="taskFeedback" class="muted"></div>
+<h3>دفتر شکرگزاری و اندیشه</h3><textarea id="gratitudeNote" maxlength="1000" placeholder="امروز بابت چه چیزی سپاسگزارم؟ چه کار خوبی می‌توانم انجام دهم؟"></textarea><button onclick="saveReflectionNote()">ذخیره روی همین دستگاه</button><p class="muted">یادداشت فقط در مرورگر همین دستگاه ذخیره می‌شود؛ اطلاعات حساس ننویس.</p><div id="noteStatus" class="muted"></div>
+</section>
+
+<section class="card" id="sponsors"><h2>📣 معرفی خدمات و همکاری</h2>
+<p>این بخش جایگاه معرفی خدمات است. تبلیغ‌ها باید روشن و صادقانه باشند؛ هیچ‌کس نباید با ترساندن، وعده قطعی گشایش، تضمین ازدواج یا حل فوری مشکلات به پرداخت پول تشویق شود.</p>
+<div class="grid">
+<div class="result"><h3>درخواست دعا و نیایش</h3><p>اگر دوست داری برای موضوعی دعای خیر درخواست کنی، می‌توانی پیام خود را ثبت کنی و با کد پیگیری، پاسخ مدیر را در سایت ببینی. ثبت درخواست به معنی تضمین نتیجه نیست.</p><a href="#request">ثبت درخواست دعا</a></div>
+<div class="result"><h3>فرصت یادگیری و مهارت</h3><p>دنبال مسیر تحصیلی یا شغلی هستی؟ به‌جای وعده‌های غیرواقعی، از آموزش رایگان، تمرین مهارت و راهنمایی افراد قابل اعتماد شروع کن.</p></div>
+<div class="result"><h3>همکاری و تبلیغات شفاف</h3><p>برای معرفی کسب‌وکار یا فعالیت مفید، اطلاعات واقعی، هزینه روشن و راه ارتباطی امن ارائه شود. این جایگاه فعلاً نمونه نمایشی است و تبلیغ‌دهنده‌ای ثبت نشده است.</p></div>
+</div></section>
 <section class="card" id="admin"><h2>🔐 صندوق خصوصی مدیر</h2><p class="muted">صندوق خصوصی مدیر به پایگاه داده امن متصل است. پاسخ ذخیره‌شده از طریق بخش پیگیری قابل مشاهده می‌شود؛ ارسال خودکار پیام به روبیکا یا ایتا هنوز فعال نشده است.</p><input type="password" id="adminPass" placeholder="رمز مدیر"><button onclick="adminLogin()">ورود مدیر</button><div id="adminBox" hidden><p id="adminIdentity"></p><button onclick="loadAdminRequests()">به‌روزرسانی صندوق</button><button onclick="loadServices()">مدیریت خدمات</button><button onclick="adminLogout()">خروج</button><h3>درخواست‌های مشتریان</h3><div id="requestsList"></div><h3>خدمات</h3><div id="servicesList"></div><form onsubmit="addService(event)"><input id="serviceTitle" placeholder="عنوان خدمت" required><input id="serviceDescription" placeholder="توضیحات خدمت"><button type="submit">افزودن خدمت</button></form></div></section>
 </main><footer>راز نیایش · دعا، امید و آرامش</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -47,6 +97,21 @@ function addDhikr(){d++;document.getElementById('dhikrCount').textContent=fa(d)}
 function resetDhikr(){d=0;document.getElementById('dhikrCount').textContent=fa(d)}
 const reflections=['امروز چه کار کوچکی می‌توانی برای بهتر شدن حال خود یا دیگری انجام دهی؟','در سختی‌ها از چه کسی می‌توانی کمک و همراهی بگیری؟','برای کدام نعمت کوچک امروز شکرگزار هستی؟','با صبر و مهربانی، کدام گفت‌وگو را می‌توانی بهتر پیش ببری؟'];
 function drawReflection(){document.getElementById('reflection').textContent=reflections[Math.floor(Math.random()*reflections.length)]}
+function copyText(text){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(()=>alert('متن کپی شد.')).catch(()=>alert('کپی خودکار در دسترس نیست؛ متن را انتخاب کن.'))}else{alert('کپی خودکار پشتیبانی نمی‌شود؛ متن را انتخاب کن.')}} 
+const quranVerses=[
+{a:'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا',r:'شرح، ۶',m:'در کنار سختی، چه قدم کوچک و عملی برای بهتر شدن شرایط می‌توانی برداری؟'},
+{a:'أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ',r:'رعد، ۲۸',m:'چه زمانی برای یاد خدا و آرام کردن ذهن خودت کنار می‌گذاری؟'},
+{a:'وَقُلْ رَبِّ زِدْنِي عِلْمًا',r:'طه، ۱۱۴',m:'امروز چه چیز مفیدی می‌توانی یاد بگیری؟'},
+{a:'إِنَّ اللَّهَ مَعَ الصَّابِرِينَ',r:'بقره، ۱۵۳',m:'در کدام موقعیت، صبر همراه با اقدام درست لازم است؟'},
+{a:'لَا تَقْنَطُوا مِنْ رَحْمَةِ اللَّهِ',r:'زمر، ۵۳',m:'برای شروع دوباره، از چه فرد قابل اعتمادی می‌توانی کمک بگیری؟'}
+];
+function showQuranVerse(){const v=quranVerses[Math.floor(Math.random()*quranVerses.length)];document.getElementById('quranVerse').textContent=v.a+'\nسوره '+v.r+'\n'+v.m+'\nاین آیه برای تدبر است، نه پیش‌بینی یا پاسخ قطعی به تصمیم.'}
+const tasks=['امروز یک کار کوچک برای کمک به خانواده یا اطرافیان انجام بده.','یک آیه بخوان و درباره معنایش چند دقیقه فکر کن.','با کسی که به او احترام می‌گذاری، با مهربانی گفت‌وگو کن.','یک مهارت یا موضوع مفید را ۱۵ دقیقه یاد بگیر.','اگر اشتباهی کرده‌ای، برای جبرانش یک قدم بردار.','برای دیگران دعای خیر کن و یک کار خوب بی‌نام انجام بده.','هفته را مرور کن و یک عادت خوب برای ادامه انتخاب کن.'];
+let taskIndex=0;
+function nextTask(){taskIndex=(taskIndex+1)%tasks.length;document.getElementById('dailyTasks').textContent='تمرین '+(taskIndex+1)+' از ۷: '+tasks[taskIndex];document.getElementById('taskFeedback').textContent=''}
+function markTaskDone(){document.getElementById('taskFeedback').textContent='این تمرین را برای امروز انجام‌شده علامت زدی. آفرین به استمرار و تلاش.'}
+function saveReflectionNote(){const value=document.getElementById('gratitudeNote').value;try{localStorage.setItem('razNiyayeshReflection',value);document.getElementById('noteStatus').textContent='یادداشت روی همین دستگاه ذخیره شد.'}catch(e){document.getElementById('noteStatus').textContent='ذخیره‌سازی در این مرورگر ممکن نیست.'}}
+
 function startPause(){if(interval)return;interval=setInterval(()=>{t--;document.getElementById('timer').textContent=fa(t);if(t<=0)stopPause()},1000)}
 function stopPause(){clearInterval(interval);interval=null;t=60;document.getElementById('timer').textContent=fa(t)}
 function makeCode(){const b=new Uint32Array(1);crypto.getRandomValues(b);return String(10000000+(b[0]%90000000))}
