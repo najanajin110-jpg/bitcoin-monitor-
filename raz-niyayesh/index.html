@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>راز نیایش</title>
+<style>
+:root{--bg:#070b20;--panel:#111a38;--gold:#ffd978;--cyan:#62f5ff;--violet:#c38cff;--ink:#f4f3ff}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);font-family:Tahoma,Arial,sans-serif;background:radial-gradient(ellipse at 20% 5%,#24376a 0,transparent 35%),radial-gradient(ellipse at 85% 30%,#3b1b62 0,transparent 32%),linear-gradient(145deg,#06091b,#101631 55%,#090d24);min-height:100vh}
+header{position:sticky;top:0;z-index:5;background:#080d22ed;border-bottom:1px solid #62f5ff55;backdrop-filter:blur(12px);padding:13px 5%;display:flex;align-items:center;justify-content:space-between}
+.brand{font-size:22px;font-weight:900;color:var(--gold);text-shadow:0 0 15px #ffd97888}.menuBtn{background:#15234a;color:var(--cyan);border:1px solid var(--cyan);padding:10px 15px;border-radius:12px;font-size:20px;cursor:pointer}
+nav{display:none;position:absolute;top:62px;right:5%;width:min(300px,90vw);background:#101a38;border:1px solid #62f5ff88;border-radius:14px;padding:10px;box-shadow:0 0 24px #62f5ff33}nav.open{display:grid}nav a{color:var(--ink);padding:12px;text-decoration:none;border-bottom:1px solid #ffffff16}nav a:first-child{color:var(--gold);font-weight:bold}
+main{width:min(1000px,92%);margin:35px auto}.hero{text-align:center;padding:35px 18px}.hero h1{font-size:clamp(28px,5vw,46px);color:var(--gold);text-shadow:0 0 20px #ffd97877}.hero p{line-height:2;color:#d4defe}
+.primary{display:inline-block;background:linear-gradient(90deg,#ffda79,#fff0b5);color:#17152b;padding:16px 35px;border-radius:16px;font-weight:900;font-size:21px;text-decoration:none;box-shadow:0 0 25px #ffd97877}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}.card{background:linear-gradient(145deg,#172448eF,#11152feF);border:1px solid #70eaff66;border-radius:18px;padding:22px;box-shadow:0 0 22px #4bdcff17;margin:18px 0}.card h2{color:var(--cyan);font-size:21px;text-shadow:0 0 12px #62f5ff55}.card p{line-height:1.9;color:#dce4ff}
+button,.btn{background:#20345f;color:#fff;border:1px solid var(--cyan);border-radius:11px;padding:10px 15px;cursor:pointer;margin:4px}button:hover,.btn:hover{box-shadow:0 0 14px #62f5ff77}
+.count{font-size:36px;font-weight:900;color:#8efff6;text-shadow:0 0 18px #62f5ff;display:block;margin:12px}
+input,textarea,select{width:100%;padding:12px;margin:7px 0;border-radius:10px;background:#080f27;color:white;border:1px solid #687dbb}textarea{min-height:100px}
+small,.muted{color:#bdc9ed}.result{padding:15px;border:1px dashed var(--gold);border-radius:12px;line-height:2;margin-top:12px}
+footer{text-align:center;padding:30px;color:#aab8df}
+</style></head>
+<body>
+<header><div class="brand">✦ راز نیایش ✦</div><button class="menuBtn" onclick="document.querySelector('nav').classList.toggle('open')" aria-label="باز کردن منو">☰</button><nav>
+<a href="#admin">🔐 صندوق خصوصی مدیر</a><a href="#request">درخواست دعا</a><a href="#serکتاب">سرکتاب نیایش رایگان</a><a href="#tools">ابزارهای نیایش</a><a href="#daily">نیایش روزانه</a>
+</nav></header>
+<main>
+<section class="hero"><h1>به راز نیایش خوش آمدید</h1><p>فضایی برای دعا، یاد خدا، آرامش و اندیشه؛ با حال‌وهوای سنتی و جلوه‌ای نئونی و امروزی.</p><a class="primary" href="#request">درخواست دعا</a></section>
+<section class="card" id="request"><h2>✧ ثبت درخواست دعا</h2><p>درخواستت را برای دعای خیر و نیایش بنویس. اطلاعات تماس فقط برای پیگیری درخواست استفاده می‌شود.</p>
+<form onsubmit="saveRequest(event)"><input id="reqName" placeholder="نام یا نام نمایشی"><select id="contactType"><option>شماره تلفن</option><option>روبیکا</option><option>ایتا</option></select><input id="contact" required placeholder="شماره یا شناسه/لینک ارتباطی"><textarea id="reqText" required placeholder="موضوع درخواست دعا"></textarea><button type="submit">ثبت درخواست</button></form><div id="requestResult" class="result" hidden></div></section>
+<section class="card" id="serکتاب"><h2>✧ سرکتاب نیایش رایگان</h2><p>با فرستادن صلوات، یک آیه و پیام تأملی برای الهام و اندیشه دریافت کن. این بخش فال‌گیری یا پیش‌گویی آینده نیست و نتیجه قطعی درباره رویدادها نمی‌دهد.</p><span class="count" id="salawat">۰</span><button onclick="incSalawat()">+ یک صلوات</button><button onclick="resetSalawat()">شروع دوباره شمارش</button><div class="result" id="reflection">پس از ذکر صلوات، پیام تأملی را دریافت کن.</div><button onclick="drawReflection()">دریافت پیام تأملی</button></section>
+<section class="card" id="tools"><h2>✧ ابزارهای نیایش</h2><div class="grid">
+<div><h3>ذکرشمار</h3><select id="dhikr"><option>سبحان‌الله</option><option>الحمدلله</option><option>الله‌اکبر</option><option>استغفرالله</option><option>لا اله الا الله</option><option>صلوات</option></select><span class="count" id="dhikrCount">۰</span><button onclick="addDhikr()">+ شمارش</button><button onclick="resetDhikr()">صفر کردن</button></div>
+<div><h3>مکث آرام</h3><p>یک دقیقه برای تنفس آرام و توجه به لحظه</p><span class="count" id="timer">۶۰</span><button onclick="startPause()">شروع مکث</button><button onclick="stopPause()">توقف</button></div>
+</div></section>
+<section class="card" id="daily"><h2>✧ نیایش روزانه</h2><p>«أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ»</p><p>آگاه باشید که با یاد خدا دل‌ها آرام می‌گیرد. (رعد، ۲۸)</p></section>
+<section class="card" id="admin"><h2>🔐 صندوق خصوصی مدیر</h2><p class="muted">این نمونه صرفاً نمایشی و محلی است؛ برای صندوق خصوصی واقعی باید ورود امن سمت سرور راه‌اندازی شود.</p><input type="password" id="adminPass" placeholder="رمز مدیر"><button onclick="adminLogin()">ورود مدیر</button><div id="adminBox" hidden><h3>درخواست‌های ثبت‌شده در همین مرورگر</h3><div id="requestsList"></div></div></section>
+</main><footer>راز نیایش · دعا، امید و آرامش</footer>
+<script>
+const fa=n=>new Intl.NumberFormat('fa-IR').format(n);let s=0,d=0,t=60,interval=null;
+function incSalawat(){s++;document.getElementById('salawat').textContent=fa(s)}
+function resetSalawat(){s=0;document.getElementById('salawat').textContent=fa(s)}
+function addDhikr(){d++;document.getElementById('dhikrCount').textContent=fa(d)}
+function resetDhikr(){d=0;document.getElementById('dhikrCount').textContent=fa(d)}
+const reflections=['امروز چه کار کوچکی می‌توانی برای بهتر شدن حال خود یا دیگری انجام دهی؟','در سختی‌ها از چه کسی می‌توانی کمک و همراهی بگیری؟','برای کدام نعمت کوچک امروز شکرگزار هستی؟','با صبر و مهربانی، کدام گفت‌وگو را می‌توانی بهتر پیش ببری؟'];
+function drawReflection(){document.getElementById('reflection').textContent=reflections[Math.floor(Math.random()*reflections.length)]}
+function startPause(){if(interval)return;interval=setInterval(()=>{t--;document.getElementById('timer').textContent=fa(t);if(t<=0)stopPause()},1000)}
+function stopPause(){clearInterval(interval);interval=null;t=60;document.getElementById('timer').textContent=fa(t)}
+function saveRequest(e){e.preventDefault();let arr=JSON.parse(localStorage.getItem('razRequests')||'[]');let code='RN-'+Math.random().toString(36).slice(2,8).toUpperCase();arr.push({code,name:reqName.value,type:contactType.value,contact:contact.value,text:reqText.value,status:'جدید'});localStorage.setItem('razRequests',JSON.stringify(arr));requestResult.hidden=false;requestResult.textContent='درخواست ثبت شد. کد پیگیری: '+code;e.target.reset()}
+function adminLogin(){if(!localStorage.getItem('razAdminPass')){alert('این نسخه آزمایشی ورود مدیر امن ندارد. لطفاً از نسخه سروری با احراز هویت استفاده کنید.');return}if(adminPass.value===localStorage.getItem('razAdminPass')){adminBox.hidden=false;let a=JSON.parse(localStorage.getItem('razRequests')||'[]');requestsList.innerHTML=a.map(x=>'<p>'+x.code+' · '+x.name+' · '+x.type+' · '+x.contact+'<br>'+x.text+'</p>').join('')||'درخواستی ثبت نشده است'}else alert('رمز نادرست است')}
+</script></body></html>
